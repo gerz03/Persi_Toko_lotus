@@ -291,6 +291,9 @@ function jual(array $items, string $metode, ?string $bayarMentah, string $id_aku
     $metodeBayar = ['Tunai' => 'Tunai', 'QRIS' => 'QRIS', 'Transfer bank' => 'TransferBank', 'TransferBank' => 'TransferBank'][$metode] ?? null;
     if (!$metodeBayar) tolak(400, 'Metode pembayaran tidak valid.');
     return transaksi(function () use ($items, $metodeBayar, $bayarMentah, $id_akun) {
+        // ID berasal dari sesi. Kunci akun sampai transaksi selesai agar perubahan role tidak lolos.
+        $kasir = q("SELECT id_akun FROM akun_pengguna WHERE id_akun=? AND role='Kasir' AND status_aktif='Aktif' FOR UPDATE", [$id_akun])->fetch();
+        if (!$kasir) tolak(403, 'Hanya kasir aktif yang dapat melakukan penjualan.');
         $total = 0; $detail = [];
         foreach ($items as $id => $jmlMentah) {
             $jml = bulat($jmlMentah, 1, 1000000);
@@ -306,8 +309,31 @@ function jual(array $items, string $metode, ?string $bayarMentah, string $id_aku
         return ['id_penjualan' => $idj, 'nomor_struk' => $nomor, 'total' => $total, 'bayar' => $bayar, 'kembalian' => $bayar - $total];
     });
 }
-function struk_cari(string $nomor): ?array {
-    $t = q('SELECT j.*, a.nama_lengkap FROM penjualan j JOIN akun_pengguna a ON a.id_akun = j.id_akun WHERE j.nomor_struk = ?', [$nomor])->fetch();
+// DATETIME disimpan sebagai waktu lokal toko (Asia/Jakarta di lib.php).
+// Tanggal akhir pada formulir termasuk seluruh hari sampai sebelum tengah malam berikutnya.
+function rentang_nota(?string $dari, ?string $sampai, array &$params): string {
+    $sql = '';
+    if ($dari !== null) {
+        $sql .= ' AND j.tanggal_transaksi >= ?';
+        $params[] = $dari . ' 00:00:00';
+    }
+    if ($sampai !== null) {
+        $sql .= ' AND j.tanggal_transaksi < ?';
+        $params[] = (new DateTimeImmutable($sampai))->modify('+1 day')->format('Y-m-d 00:00:00');
+    }
+    return $sql;
+}
+
+const SUMBER_NOTA = ' FROM penjualan j JOIN akun_pengguna a ON a.id_akun=j.id_akun ';
+
+function struk_cari(string $nomor, bool $arsip): ?array {
+    $params = [$nomor];
+    $sql = 'SELECT j.*, a.nama_lengkap' . SUMBER_NOTA . 'WHERE j.nomor_struk=?';
+    if (!$arsip) {
+        $hari = hari_ini();
+        $sql .= " AND a.role='Kasir'" . rentang_nota($hari, $hari, $params);
+    }
+    $t = q($sql, $params)->fetch();
     if (!$t) return null;
     $t['items'] = q('SELECT p.nama_produk, b.nomor_batch, d.jumlah, d.harga_satuan, d.subtotal FROM detail_penjualan d JOIN persediaan b ON b.id_persediaan = d.id_persediaan JOIN produk p ON p.id_produk = b.id_produk WHERE d.id_penjualan = ? ORDER BY d.id_detail_penjualan', [$t['id_penjualan']])->fetchAll();
     return $t;
@@ -587,12 +613,31 @@ function laporan(string $dari, string $sampai): array {
     ];
     return $r;
 }
-function arsip_transaksi(string $nomor, ?string $dari, ?string $sampai): array {
-    $nomor = mb_substr(trim($nomor), 0, 20);
-    $rows = q("SELECT id_penjualan, nomor_struk, tanggal_transaksi, total_harga, metode_bayar FROM penjualan WHERE nomor_struk LIKE ? ESCAPE '!'" . ($dari && $sampai ? ' AND DATE(tanggal_transaksi) BETWEEN ? AND ?' : '') . ' ORDER BY id_penjualan DESC LIMIT 50',
-        ['%' . like_aman($nomor) . '%', ...($dari && $sampai ? [$dari, $sampai] : [])])->fetchAll();
-    foreach ($rows as &$t) $t['items'] = q('SELECT p.nama_produk, d.jumlah FROM detail_penjualan d JOIN persediaan b ON b.id_persediaan = d.id_persediaan JOIN produk p ON p.id_produk = b.id_produk WHERE d.id_penjualan = ? ORDER BY d.id_detail_penjualan', [$t['id_penjualan']])->fetchAll();
-    return $rows;
+// Daftar harian dan arsip membaca nota yang sama. Arsip juga menampilkan ringkasan barang.
+function daftar_nota(bool $arsip, string $nomor = '', ?string $dari = null, ?string $sampai = null,
+                     ?int $bulan = null, ?int $tahun = null): array {
+    $sql = 'SELECT j.nomor_struk, j.tanggal_transaksi, a.nama_lengkap, j.total_harga, j.metode_bayar';
+    if ($arsip) {
+        $sql .= ", (SELECT GROUP_CONCAT(CONCAT(p.nama_produk,' ×',d.jumlah) ORDER BY d.id_detail_penjualan SEPARATOR ', ')
+                    FROM detail_penjualan d JOIN persediaan b ON b.id_persediaan=d.id_persediaan
+                    JOIN produk p ON p.id_produk=b.id_produk WHERE d.id_penjualan=j.id_penjualan) AS barang";
+    }
+    $sql .= SUMBER_NOTA . 'WHERE 1=1';
+    $params = [];
+    if (!$arsip) {
+        $dari = $sampai = hari_ini();
+        $sql .= " AND a.role='Kasir'";
+    } else {
+        // Arsip tetap mencakup riwayat sebelum pembatasan hak input dan setelah perubahan role.
+        if ($nomor !== '') {
+            $sql .= " AND j.nomor_struk LIKE ? ESCAPE '!'";
+            $params[] = '%' . like_aman($nomor) . '%';
+        }
+        if ($bulan !== null) { $sql .= ' AND MONTH(j.tanggal_transaksi)=?'; $params[] = $bulan; }
+        if ($tahun !== null) { $sql .= ' AND YEAR(j.tanggal_transaksi)=?'; $params[] = $tahun; }
+    }
+    $sql .= rentang_nota($dari, $sampai, $params);
+    return q($sql . ' ORDER BY j.tanggal_transaksi DESC, j.id_penjualan DESC', $params)->fetchAll();
 }
 function ringkasan_hari(): array {
     $h = q('SELECT COUNT(*) AS n, COALESCE(SUM(total_harga), 0) AS t FROM penjualan WHERE DATE(tanggal_transaksi) = ?', [hari_ini()])->fetch();

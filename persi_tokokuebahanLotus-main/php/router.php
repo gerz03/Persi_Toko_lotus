@@ -25,6 +25,12 @@ $sesi = sesi_ambil();
 if ($path === '/login') { if ($sesi) alihkan('/'); halaman_login(); }
 if (!$sesi) alihkan('/login');
 if ($path === '/keluar' && $metode === 'POST') { periksa_csrf(); sesi_hapus(); alihkan('/login'); }
+// Periksa hak akses sebelum sinkronisasi atau perubahan keranjang.
+if ($path === '/penjualan' && $metode === 'POST' && $sesi['role'] !== 'Kasir') {
+    http_response_code(403);
+    halaman_galat('Akses ditolak', 'Hanya kasir yang dapat memasukkan atau membayar transaksi.');
+}
+if (in_array($path, ['/arsip', '/laporan'], true)) butuh_peran($sesi, true);
 
 $halaman = [
     '/' => 'halaman_ringkasan', '/akun' => 'halaman_akun', '/produk' => 'halaman_produk', '/supplier' => 'halaman_supplier',

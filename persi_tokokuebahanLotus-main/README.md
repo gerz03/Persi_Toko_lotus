@@ -41,8 +41,14 @@ Dibuat otomatis bila tabel akun masih kosong: `fheysia` (Pemilik Toko) dan `nata
 
 | Proses | Kasir | Pemilik Toko |
 |---|---|---|
-| 1.1 Login, 3.1 Penjualan, 3.2 cek persediaan, 3.7 ajukan pengeluaran | ya | ya |
+| 1.1 Login, 3.1 lihat penjualan dan nota hari ini, 3.2 cek persediaan, 3.7 ajukan pengeluaran | ya | ya |
+| 3.1 Keranjang, pembayaran, penerbitan nota | ya | tidak |
+| Arsip Penjualan, filter riwayat dan detail nota hari sebelumnya | tidak | ya |
 | 1.2 Akun, 2.1 Produk, 2.2 Supplier, restok, 3.3 Repack, 3.4 Barang rusak, 3.5 Kadaluwarsa, 3.6 Retur, keputusan pengeluaran, 4.1 Laporan | tidak | ya |
+
+Daftar **Transaksi Penjualan** menampilkan transaksi akun kasir sejak pukul 00.00 WIB sampai sebelum 00.00 WIB hari berikutnya. Tampilan pemilik dimuat ulang setiap 30 detik. **Arsip Penjualan** memakai tabel penjualan yang sama, termasuk riwayat sebelum perubahan hak akses. Filter bulan, tahun, rentang tanggal dan sebagian nomor nota bisa digabungkan. Kedua tanggal batas termasuk dalam hasil.
+
+Tombol **Keluar** di kanan atas menutup sesi dan mengarahkan pengguna ke halaman login. Jalankan `php tests/penjualan.php` dengan ekstensi PHP cURL untuk menguji akses dan alur penjualan. Skrip memakai server PHP lokal, sesi sementara dan database uji acak yang dihapus setelah pengujian.
 
 ## Data (MySQL, sesuai ERD)
 

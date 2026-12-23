@@ -45,7 +45,7 @@ function f_csrf(): string { return '<input type="hidden" name="_t" value="' . e(
 function periksa_csrf(): void {
     sesi_mulai();
     $t = $_POST['_t'] ?? '';
-    if (!is_string($t) || !hash_equals((string) ($_SESSION['csrf'] ?? ''), $t)) { http_response_code(400); halaman_galat('Permintaan tidak valid', 'Formulir sudah kedaluwarsa. Muat ulang halaman lalu coba lagi.'); }
+    if (!is_string($t) || $t === '' || !hash_equals((string) ($_SESSION['csrf'] ?? ''), $t)) { http_response_code(400); halaman_galat('Permintaan tidak valid', 'Formulir sudah kedaluwarsa. Muat ulang halaman lalu coba lagi.'); }
 }
 // Menjalankan aksi formulir: sukses -> pesan + alihkan; Tolak -> pesan galat, isian disimpan, kembali ke halaman asal
 function aksi(string $kembali, callable $fn): never {
@@ -107,7 +107,7 @@ function menu_navigasi(string $peran): array {
         ['/persediaan', 'Persediaan & Stok', 'boxes', false], ['/repack', 'Repack', 'package', true],
         ['/barang-rusak', 'Barang Rusak', 'broken-image', true], ['/kadaluwarsa', 'Barang Kadaluwarsa', 'calendar-clock', true],
         ['/retur', 'Retur Supplier', 'undo', true], ['/pengeluaran', 'Pengeluaran', 'wallet', false],
-        ['/laporan', 'Laporan Toko', 'chart-histogram', true], ['/akun', 'Kelola Akun', 'user-gear', true],
+        ['/laporan', 'Laporan Toko', 'chart-histogram', true], ['/arsip', 'Arsip Penjualan', 'archive', true], ['/akun', 'Kelola Akun', 'user-gear', true],
     ];
     return array_values(array_filter($semua, fn($m) => !$m[3] || $peran === 'Pemilik'));
 }
@@ -120,8 +120,9 @@ function halaman_awal(string $judul, string $aktif, array $sesi): void {
         . '<link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css"><link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/ui.css"><link rel="stylesheet" href="/css/web.css"></head><body><div class="app"><aside class="sidebar"><div class="brand"><div class="brand-mark">L</div><div><div class="brand-name">Lotus</div><div class="brand-sub">Bahan Kue · Palembang</div></div></div><input class="pilih-menu" type="checkbox" id="pilih-menu"><label for="pilih-menu" class="nav-label">Menu utama</label><nav class="nav-list" aria-label="Navigasi utama">';
     foreach (menu_navigasi($sesi['role']) as [$url, $nama, $ik]) echo '<a class="nav-item' . ($url === $aktif ? ' active' : '') . '" href="' . e($url) . '"><span class="nav-icon">' . ikon($ik) . '</span>' . e($nama) . '</a>';
     echo '</nav><div class="sidebar-bottom"><div class="user-mini"><div class="avatar">' . e($inisial) . '</div><div><strong>' . e($sesi['nama_pengguna']) . '</strong><small>' . ($sesi['role'] === 'Pemilik' ? 'Pemilik Toko' : 'Kasir') . '</small></div></div>'
-        . '<form method="post" action="/keluar" class="logout-form">' . f_csrf() . '<button class="btn btn-light btn-sm" type="submit">' . ikon('sign-out-alt') . 'Keluar</button></form></div><small class="credit">Ikon oleh <a href="https://www.flaticon.com/uicons" target="_blank" rel="noopener">Flaticon UIcons</a></small></aside>'
-        . '<main><header class="topbar"><div class="crumb">Lotus / <b>' . e($judul) . '</b></div></header><div class="content">';
+        . '</div><small class="credit">Ikon oleh <a href="https://www.flaticon.com/uicons" target="_blank" rel="noopener">Flaticon UIcons</a></small></aside>'
+        . '<main><header class="topbar"><div class="crumb">Lotus / <b>' . e($judul) . '</b></div>'
+        . '<form method="post" action="/keluar" class="logout-form">' . f_csrf() . '<button class="btn btn-light btn-sm" type="submit">' . ikon('sign-out-alt') . 'Keluar</button></form></header><div class="content">';
     if ($flash) echo '<div class="notice flash ' . ($flash[0] === 'ok' ? 'sukses' : 'warn') . '" role="alert">' . ikon($flash[0] === 'ok' ? 'check-circle' : 'exclamation') . '<span>' . e($flash[1]) . '</span></div>';
 }
 function halaman_akhir(): void { echo '</div></main></div></body></html>'; }

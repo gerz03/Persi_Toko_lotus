@@ -239,10 +239,42 @@ function halaman_supplier(array $s): void {
 }
 
 // ================= 3.1 Transaksi Penjualan =================
+function tabel_nota(array $nota, bool $arsip = false): string {
+    $url = fn($t) => '/struk?no=' . rawurlencode($t['nomor_struk']) . ($arsip ? '&amp;asal=arsip' : '');
+    $kolom = [
+        'Nomor nota' => fn($t) => '<a class="nomor-nota" href="' . $url($t) . '">' . e($t['nomor_struk']) . '</a>',
+        'Waktu transaksi' => fn($t) => e(($arsip ? tgl($t['tanggal_transaksi']) . ' · ' : '') . substr($t['tanggal_transaksi'], 11, 8)) . ' WIB',
+        'Nama kasir' => fn($t) => e($t['nama_lengkap']),
+    ];
+    if ($arsip) {
+        $kolom['Barang'] = fn($t) => e($t['barang'] ?? '—');
+        $kolom['Pembayaran'] = fn($t) => e(teks_status($t['metode_bayar']));
+    }
+    $kolom['Total transaksi'] = fn($t) => rupiah($t['total_harga']);
+    $kolom[''] = fn($t) => '<a class="btn btn-light btn-sm" href="' . $url($t) . '">Lihat Detail</a>';
+    return tabel($kolom, $nota, $arsip ? 'Tidak ada transaksi yang cocok.' : 'Belum ada transaksi hari ini.');
+}
+function transaksi_harian(): string {
+    $nota = daftar_nota(false);
+    return '<div id="transaksi-hari-ini">' . kartu('Transaksi hari ini', tgl(hari_ini()) . ' WIB · ' . count($nota) . ' transaksi',
+        tabel_nota($nota)) . '</div>';
+}
+
 function halaman_penjualan(array $s): void {
+    if ($s['role'] !== 'Kasir') {
+        butuh_peran($s, true);
+        header('Refresh: 30');
+        halaman_awal('Transaksi Penjualan', '/penjualan', $s);
+        echo judul_halaman('Transaksi Penjualan', 'Transaksi kasir hari ini diperbarui setiap 30 detik.',
+            '<a class="btn btn-light" href="/arsip">' . ikon('archive') . 'Arsip Penjualan</a>');
+        echo transaksi_harian();
+        halaman_akhir();
+        return;
+    }
     sesi_mulai();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') aksi('/penjualan', function () use ($s) {
         $keranjang = $_SESSION['keranjang'] ?? []; $a = post_nilai('aksi'); $id = id_valid(post_nilai('id_produk'));
+        if (in_array($a, ['tambah','ubah','hapus','kosongkan'], true)) unset($_SESSION['token_bayar']);
         if ($a === 'tambah' || $a === 'ubah') {
             $jml = bulat(post_nilai('jumlah'), $a === 'ubah' ? 0 : 1, 100000); if ($jml === null || $id === null) tolak(400, 'Jumlah harus bilangan bulat lebih dari 0.');
             $stok = stok_jual()[$id] ?? tolak(404, 'Produk tidak ditemukan.');
@@ -254,7 +286,10 @@ function halaman_penjualan(array $s): void {
         if ($a === 'hapus' && $id !== null) { unset($keranjang[$id]); $_SESSION['keranjang'] = $keranjang; return 'Produk dihapus dari keranjang.'; }
         if ($a === 'kosongkan') { $_SESSION['keranjang'] = []; return 'Keranjang dikosongkan.'; }
         if ($a === 'bayar') {
+            if (!isset($_SESSION['token_bayar']) || !hash_equals($_SESSION['token_bayar'], post_nilai('token_bayar')))
+                tolak(409, 'Tagihan sudah diproses atau keranjang berubah. Periksa transaksi hari ini.');
             $r = jual($keranjang, post_nilai('metode_bayar'), post_nilai('nominal_bayar'), $s['id_akun']);
+            unset($_SESSION['token_bayar']);
             $_SESSION['keranjang'] = []; $GLOBALS['ALIH'] = '/struk?no=' . urlencode($r['nomor_struk']);
             return 'Transaksi ' . $r['nomor_struk'] . ' berhasil disimpan.';
         }
@@ -262,7 +297,8 @@ function halaman_penjualan(array $s): void {
     });
     $kata = mb_strtolower(get_nilai('cari')); $stok = stok_jual(); $keranjang = $_SESSION['keranjang'] ?? []; $total = 0; $L = $GLOBALS['LAMA'] ?? [];
     halaman_awal('Transaksi Penjualan', '/penjualan', $s);
-    echo judul_halaman('Transaksi Penjualan', 'Pilih produk, atur jumlah, lalu selesaikan pembayaran dan cetak struk.');
+    echo judul_halaman('Transaksi Penjualan', 'Pilih produk, atur jumlah, lalu selesaikan pembayaran dan cetak struk.',
+        '<a class="btn btn-light" href="#transaksi-hari-ini">Transaksi hari ini</a>');
     $w = peringatan(false);
     $opsi = ['' => 'Pilih produk layak jual'];
     $prioritas = array_column($w['prioritas'], 'id_produk', 'id_produk');
@@ -285,33 +321,63 @@ function halaman_penjualan(array $s): void {
     $isi = '';
     if (!$keranjang) $isi = '<div class="empty-note">Belum ada produk dipilih.<br><small>Pilih produk di sebelah kiri untuk memulai.</small></div>';
     else {
+        $tokenBayar = $_SESSION['token_bayar'] ??= bin2hex(random_bytes(16));
         $isi .= '<div class="table-wrap"><table><thead><tr><th>Produk</th><th>Jumlah</th><th>Subtotal</th></tr></thead><tbody>';
         foreach ($keranjang as $id => $jml) { $x = $stok[$id] ?? null; if (!$x) continue; $sub = $jml * (int) $x['harga_jual']; $total += $sub;
             $isi .= '<tr><td><b>' . e($x['nama_produk']) . '</b><small class="product-meta">' . rupiah($x['harga_jual']) . '</small></td><td><form method="post" action="/penjualan" class="inline-form">' . f_csrf() . '<input type="hidden" name="aksi" value="ubah"><input type="hidden" name="id_produk" value="' . e($id) . '"><input class="qty" type="number" name="jumlah" value="' . e($jml) . '" min="0" aria-label="Jumlah"> ' . tombol_kecil('Ubah') . '</form></td><td>' . rupiah($sub) . '</td></tr>'; }
         $isi .= '</tbody></table></div><div class="receipt-rule"></div><div class="receipt-total"><span>Subtotal</span><b>' . rupiah($total) . '</b></div><div class="receipt-total"><span>Diskon</span><span>Rp 0</span></div><div class="receipt-total grand"><span>Total tagihan</span><span>' . rupiah($total) . '</span></div>'
-            . form_awal('/penjualan', 'form-grid pay') . '<input type="hidden" name="aksi" value="bayar">' . f_pilih('Metode pembayaran', 'metode_bayar', ['Tunai' => 'Tunai', 'QRIS' => 'QRIS', 'TransferBank' => 'Transfer bank'], $L['metode_bayar'] ?? 'Tunai')
+            . form_awal('/penjualan', 'form-grid pay') . '<input type="hidden" name="aksi" value="bayar"><input type="hidden" name="token_bayar" value="' . e($tokenBayar) . '">' . f_pilih('Metode pembayaran', 'metode_bayar', ['Tunai' => 'Tunai', 'QRIS' => 'QRIS', 'TransferBank' => 'Transfer bank'], $L['metode_bayar'] ?? 'Tunai')
             . f_isian('Nominal dibayar (Rp)', 'nominal_bayar', $L['nominal_bayar'] ?? '', 'number', 'min="0" step="1" placeholder="' . e($total) . '"', false, 'Kosong = pas') . '<div class="field full">' . tombol('Selesaikan pembayaran', 'primary', 'check') . '</div></form>'
             . form_kecil('/penjualan', ['aksi' => 'kosongkan'], tombol_kecil('Kosongkan keranjang', 'danger'));
     }
     echo kartu('Ringkasan tagihan', 'Transaksi baru · ' . nomor_struk_berikut(), $isi, lencana(count($keranjang) . ' item', 'info')) . '</div>';
+    echo transaksi_harian();
     halaman_akhir();
 }
 function halaman_struk(array $s): void {
-    $t = struk_cari(get_nilai('no')); if (!$t) { http_response_code(404); halaman_galat('Struk tidak ditemukan', 'Nomor struk tidak terdaftar.'); }
-    halaman_awal('Struk ' . $t['nomor_struk'], '/penjualan', $s);
-    echo judul_halaman('Struk Pembayaran', 'Transaksi berhasil disimpan.', '<a class="btn btn-light" href="/penjualan">Transaksi baru</a>');
-    echo '<div class="receipt"><div class="receipt-head"><h3>Toko Bahan Kue Lotus</h3><p>Palembang</p></div><div class="receipt-rule"></div><div class="receipt-meta">No. ' . e($t['nomor_struk']) . '<br>' . e(tgl_jam($t['tanggal_transaksi'])) . ' · Kasir: ' . e($t['nama_lengkap']) . '</div><div class="receipt-rule"></div>';
-    foreach ($t['items'] as $i) echo '<div class="receipt-total"><span>' . e($i['nama_produk']) . ' × ' . e($i['jumlah']) . '<br><small>' . rupiah($i['harga_satuan']) . ' · ' . e($i['nomor_batch']) . '</small></span><span>' . rupiah($i['subtotal']) . '</span></div>';
+    $pemilik = $s['role'] === 'Pemilik';
+    $t = struk_cari(get_nilai('no'), $pemilik);
+    if (!$t) { http_response_code(404); halaman_galat('Nota tidak ditemukan', 'Nota tidak tersedia untuk akun ini.'); }
+    $arsip = $pemilik && (get_nilai('asal') === 'arsip' || substr($t['tanggal_transaksi'],0,10) !== hari_ini());
+    halaman_awal('Nota ' . $t['nomor_struk'], $arsip ? '/arsip' : '/penjualan', $s);
+    $kembali = $arsip ? '<a class="btn btn-light" href="/arsip">Kembali ke arsip</a>'
+        : '<a class="btn btn-light" href="/penjualan">' . ($pemilik ? 'Transaksi hari ini' : 'Transaksi baru') . '</a>';
+    echo judul_halaman('Detail nota', 'Rincian produk dan pembayaran saat transaksi.', $kembali);
+    echo '<div class="receipt"><div class="receipt-head"><h3>Toko Bahan Kue Lotus</h3><p>Palembang</p></div><div class="receipt-rule"></div><div class="receipt-meta">No. ' . e($t['nomor_struk']) . '<br>' . e(tgl_jam($t['tanggal_transaksi'])) . ' WIB · Kasir ' . e($t['nama_lengkap']) . '</div><div class="receipt-rule"></div>';
+    foreach ($t['items'] as $i) echo '<div class="receipt-total"><span>' . e($i['nama_produk']) . ' × ' . e($i['jumlah']) . '<br><small>Harga satuan ' . rupiah($i['harga_satuan']) . ' · ' . e($i['nomor_batch']) . '</small></span><span><small>Subtotal</small><br>' . rupiah($i['subtotal']) . '</span></div>';
     echo '<div class="receipt-rule"></div><div class="receipt-total grand"><span>Total</span><span>' . rupiah($t['total_harga']) . '</span></div><div class="receipt-total"><span>Dibayar (' . e(teks_status($t['metode_bayar'])) . ')</span><span>' . rupiah($t['nominal_bayar']) . '</span></div><div class="receipt-total"><span>Kembalian</span><span>' . rupiah($t['kembalian']) . '</span></div></div>';
     halaman_akhir();
 }
 function halaman_arsip(array $s): void {
     butuh_peran($s, true);
-    $dari = tanggal_valid(get_nilai('dari')); $sampai = tanggal_valid(get_nilai('sampai'));
-    halaman_awal('Arsip Transaksi', '/laporan', $s);
-    echo judul_halaman('Arsip Transaksi', 'Cari transaksi penjualan sebelumnya.', '<a class="btn btn-light" href="/laporan">Kembali ke laporan</a>');
-    echo kartu('Cari transaksi', '', '<form method="get" action="/arsip" class="toolbar"><div class="search"><input name="cari" value="' . e(get_nilai('cari')) . '" placeholder="Nomor struk, contoh TRX-0001" aria-label="Nomor struk"></div><input type="date" name="dari" value="' . e($dari ?? '') . '" aria-label="Dari tanggal"><input type="date" name="sampai" value="' . e($sampai ?? '') . '" aria-label="Sampai tanggal">' . tombol('Cari', 'primary', 'search') . '</form>'
-        . tabel(['Nomor' => fn($t) => '<a href="/struk?no=' . e(urlencode($t['nomor_struk'])) . '">' . e($t['nomor_struk']) . '</a>', 'Waktu' => fn($t) => e(tgl_jam($t['tanggal_transaksi'])), 'Barang' => fn($t) => e(implode(', ', array_map(fn($i) => $i['nama_produk'] . ' ×' . $i['jumlah'], $t['items']))), 'Pembayaran' => fn($t) => e(teks_status($t['metode_bayar'])), 'Total' => fn($t) => rupiah($t['total_harga'])], arsip_transaksi(get_nilai('cari'), $dari, $sampai), 'Tidak ada transaksi yang cocok.'));
+    $nomor = get_nilai('cari');
+    $bulan = get_nilai('bulan');
+    $tahun = get_nilai('tahun');
+    $dari = get_nilai('dari');
+    $sampai = get_nilai('sampai');
+    $opsi = ['' => 'Semua bulan', 1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    $pesan = '';
+    if ($bulan !== '' && !preg_match('/^(0?[1-9]|1[0-2])$/D', $bulan)) $pesan = 'Pilih bulan yang valid.';
+    elseif ($tahun !== '' && !preg_match('/^[1-9][0-9]{3}$/D', $tahun)) $pesan = 'Gunakan empat angka untuk tahun.';
+    elseif (($dari !== '' && !tanggal_valid($dari)) || ($sampai !== '' && !tanggal_valid($sampai))) $pesan = 'Tanggal tidak valid.';
+    elseif ($dari !== '' && $sampai !== '' && $sampai < $dari) $pesan = 'Tanggal akhir harus sama dengan atau setelah tanggal awal.';
+    elseif (mb_strlen($nomor) > 20) $pesan = 'Nomor nota maksimal 20 karakter.';
+
+    $nota = $pesan ? [] : daftar_nota(true, $nomor, $dari ?: null, $sampai ?: null,
+        $bulan === '' ? null : (int)$bulan, $tahun === '' ? null : (int)$tahun);
+    halaman_awal('Arsip Penjualan', '/arsip', $s);
+    echo judul_halaman('Arsip Penjualan', 'Telusuri seluruh riwayat penjualan. Semua filter yang diisi berlaku bersamaan.',
+        '<a class="btn btn-light" href="/laporan">Laporan Toko</a>');
+    $form = '<form method="get" action="/arsip" class="filter-arsip">'
+        . f_isian('Nomor nota', 'cari', $nomor, 'search', 'maxlength="20" placeholder="TRX-0001"')
+        . f_pilih('Bulan', 'bulan', $opsi, $bulan === '' ? '' : (string)(int)$bulan)
+        . f_isian('Tahun', 'tahun', $tahun, 'number', 'min="1000" max="9999" placeholder="Semua tahun"')
+        . f_isian('Dari tanggal', 'dari', $dari, 'date')
+        . f_isian('Sampai tanggal', 'sampai', $sampai, 'date')
+        . '<div class="aksi-filter">' . tombol('Cari', 'primary', 'search') . '<a class="btn btn-light" href="/arsip">Reset</a></div></form>';
+    echo kartu('Riwayat transaksi', $pesan ? '' : count($nota) . ' transaksi',
+        $form . ($pesan ? '<div class="notice warn" role="alert">' . e($pesan) . '</div>' : tabel_nota($nota, true)));
     halaman_akhir();
 }
 
@@ -450,7 +516,7 @@ function halaman_laporan(array $s): void {
     $r = laporan($dari, $sampai); $d = $r['daftar'];
     if ($sampai >= hari_ini() && get_nilai('jeda') !== '1') header('Refresh: 30');
     halaman_awal('Laporan Toko', '/laporan', $s);
-    echo judul_halaman('Laporan Toko', 'Ringkasan penjualan, persediaan, retur, kadaluwarsa, barang rusak, dan pengeluaran per periode.', '<a class="btn btn-light" href="/arsip">' . ikon('archive') . 'Arsip Transaksi</a>');
+    echo judul_halaman('Laporan Toko', 'Ringkasan penjualan, persediaan, retur, kadaluwarsa, barang rusak, dan pengeluaran per periode.', '<a class="btn btn-light" href="/arsip">' . ikon('archive') . 'Arsip Penjualan</a>');
     echo '<form method="get" action="/laporan" class="toolbar"><label>Dari <input type="date" name="dari" value="' . e($dari) . '"></label><label>Sampai <input type="date" name="sampai" value="' . e($sampai) . '"></label>' . '<label><input type="checkbox" name="jeda" value="1"' . (get_nilai('jeda') === '1' ? ' checked' : '') . '> Jeda pembaruan otomatis</label>' . tombol('Tampilkan', 'primary', 'search') . '</form>';
     echo '<div class="grid stats">' . kartu_stat('Penjualan', rupiah($r['penjualan']['total_penjualan']), $r['penjualan']['jumlah_transaksi'] . ' transaksi', 'shopping-cart') . kartu_stat('Stok total', (string) $r['persediaan']['total_stok'], $r['persediaan']['jumlah_batch'] . ' batch · ' . $r['persediaan']['produk_menipis'] . ' produk menipis', 'boxes')
         . kartu_stat('Total kerugian', rupiah($r['kerugian']['total']), $r['kerugian']['unit'] . ' unit', 'broken-image') . kartu_stat('Pengeluaran disetujui', rupiah($r['pengeluaran']['total_disetujui']), $r['pengeluaran']['menunggu'] . ' menunggu', 'wallet') . '</div>';
