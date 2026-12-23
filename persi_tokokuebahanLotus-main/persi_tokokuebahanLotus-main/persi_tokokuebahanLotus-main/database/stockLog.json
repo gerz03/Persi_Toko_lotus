@@ -1,0 +1,52 @@
+[
+  {
+    "time": "02 Des · 10:22",
+    "name": "Cokelat Compound Colatta",
+    "type": "Penjualan",
+    "kind": "info",
+    "change": "-1 unit",
+    "balance": 23,
+    "by": "Dinda",
+    "reference": "TRX-0285"
+  },
+  {
+    "time": "02 Des · 10:22",
+    "name": "Tepung Terigu Segitiga Biru",
+    "type": "Penjualan",
+    "kind": "info",
+    "change": "-1 unit",
+    "balance": 7,
+    "by": "Dinda",
+    "reference": "TRX-0285"
+  },
+  {
+    "time": "02 Des · 09:42",
+    "name": "Tepung Terigu Segitiga Biru",
+    "type": "Penjualan",
+    "kind": "info",
+    "change": "-2 unit",
+    "balance": 8,
+    "by": "Dinda",
+    "reference": "TRX-0284"
+  },
+  {
+    "time": "02 Des · 08:55",
+    "name": "Tepung Terigu Segitiga Biru",
+    "type": "Stok masuk",
+    "kind": "",
+    "change": "+24 unit",
+    "balance": 10,
+    "by": "Amelia",
+    "reference": "BATCH-TT-1126"
+  },
+  {
+    "time": "01 Des · 16:20",
+    "name": "Butter Anchor Unsalted",
+    "type": "Retur",
+    "kind": "warn",
+    "change": "-1 unit",
+    "balance": 5,
+    "by": "Amelia",
+    "reference": "RET-LEGACY-001"
+  }
+]

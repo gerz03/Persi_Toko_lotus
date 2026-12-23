@@ -1,0 +1,31 @@
+[
+  {
+    "date": "01 Des 2026",
+    "dateISO": "2026-12-01",
+    "name": "Butter Anchor Unsalted",
+    "short": "Butter Anchor",
+    "batchId": "BA-2109",
+    "qty": 1,
+    "reason": "Kemasan rusak",
+    "status": "Selesai",
+    "by": "Amelia Lestari",
+    "userId": "USR-001",
+    "approvedBy": "Amelia Lestari",
+    "approvedById": "USR-001",
+    "buy": 38400,
+    "reference": "RET-LEGACY-001"
+  },
+  {
+    "date": "28 Nov 2026",
+    "dateISO": "2026-11-28",
+    "name": "Keju Cheddar Prochiz",
+    "short": "Keju Cheddar Prochiz",
+    "qty": 2,
+    "reason": "Produk mendekati kedaluwarsa",
+    "status": "Selesai",
+    "by": "Amelia",
+    "userId": "USR-001",
+    "approvedBy": "Amelia Lestari",
+    "approvedById": "USR-001"
+  }
+]

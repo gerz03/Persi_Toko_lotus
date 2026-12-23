@@ -1,0 +1,73 @@
+/* Tambahan untuk halaman server-rendered (tanpa JavaScript) */
+a.nav-item { text-decoration: none; }
+.logout-form { margin: 10px 0 0; }
+.inline-form { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; }
+.inline-form input:not([type=hidden]) { min-height: 30px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.qty { width: 64px; }
+.flash { margin-bottom: 16px; align-items: center; }
+.flash.sukses { border-color: #cfe6d6; background: #f1faf3; color: #1f6b3d; }
+.pay { margin-top: 14px; }
+.grid.section-grid + .card, .card + .card, .toolbar + .card, .grid.stats + .card { margin-top: 18px; }
+.notice + .page-heading, .notice.warn { margin-bottom: 16px; }
+.toolbar label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.toolbar input[type=date] { min-height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; }
+.product-meta { display: block; color: var(--muted); font-size: 11px; }
+@media print { .sidebar, .topbar, .heading-actions, .no-print { display: none !important; } }
+
+/* Formulir dibuka sebelum tabel, dengan urutan tab yang sama pada layar sempit. */
+.form-atas { margin: 0 0 22px; }
+.form-atas summary { cursor: pointer; width: fit-content; list-style: none; }
+.form-atas summary::-webkit-details-marker { display: none; }
+.form-atas:not([open]) .tutup, .form-atas[open] .buka { display: none; }
+.form-atas[open] summary { margin-bottom: 14px; background: var(--green-soft); color: var(--green-dark); }
+.form-atas .panel { border-top: 3px solid var(--green); }
+.form-atas .form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 22px; align-items: start; }
+.form-atas .field, .field select, .baris-produk, main, .panel, .content { min-width: 0; }
+.form-atas .field.full:has(button), .aksi-form, .status-jual { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.aksi-form, .baris-produk { grid-column: 1 / -1; }
+.baris-produk { padding: 18px; margin: 0; border: 1px solid var(--line); border-radius: 12px; scroll-margin-top: 100px; }
+.baris-produk legend { color: var(--green); font-size: 14px; font-weight: 700; padding: 0 8px; }
+.baris-produk:target { border-color: var(--green); }
+.baris-produk .btn { align-self: end; justify-self: start; }
+.btn { text-decoration: none; }
+.panel + .panel, .panel + .section-grid { margin-top: 24px; }
+.peringatan-batch { margin: 22px 0; }
+.peringatan-batch .table-wrap { max-height: 340px; }
+.peringatan-batch thead { position: sticky; top: 0; z-index: 1; }
+.pemisah-stok { margin-top: 28px; padding-top: 28px; border-top: 1px solid #ccd9d0; }
+.table-wrap th { padding: 14px 16px; }
+.table-wrap td { padding: 17px 16px; vertical-align: middle; line-height: 1.55; }
+.table-wrap th:first-child { border-radius: 10px 0 0 10px; }
+.table-wrap th:last-child { border-radius: 0 10px 10px 0; }
+.table-wrap .product-meta { margin-top: 4px; font-size: 12px; }
+.table-wrap .inline-form + .inline-form, .badge + .badge { margin-left: 6px; }
+.tindakan { min-width: 220px; max-width: 360px; white-space: normal; }
+.tindakan a { color: var(--green); font-weight: 600; }
+.stats > .stat-card { margin-top: 0; min-width: 0; }
+.stats .stat-value { overflow-wrap: anywhere; }
+.batas-retur summary { color: var(--green); cursor: pointer; font-weight: 600; }
+.batas-retur[open] summary { margin-bottom: 10px; }
+.pilih-menu { display: none; }
+@media (min-width: 1050px) {
+  .form-atas .baris-produk { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 700px) {
+  .form-atas .form-grid { grid-template-columns: minmax(0,1fr); gap: 15px; }
+  .aksi-form .btn { flex: 1 0 100%; }
+  .table-wrap td, .table-wrap th { padding: 13px 12px; }
+  .panel { padding: 16px; }
+  .toolbar { flex-wrap: wrap; }
+  .sidebar { position: relative; inset: auto; height: auto; width: 100%; transform: none; padding: 12px 16px; }
+  .sidebar .brand { padding: 0; }
+  .sidebar .brand-sub { font-size: 9px; }
+  .sidebar .nav-label { letter-spacing: .04em; }
+  .sidebar .nav-label { position: absolute; top: 15px; right: 16px; color: white; padding: 8px; cursor: pointer; }
+  .sidebar .nav-label::after { content: " ▾"; }
+  .pilih-menu { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .pilih-menu:focus-visible + .nav-label { outline: 2px solid var(--lime); }
+  .pilih-menu:checked + .nav-label::after { content: " ▴"; }
+  .pilih-menu:not(:checked) ~ :is(.nav-list, .sidebar-bottom, .credit) { display: none; }
+  .sidebar .nav-list { margin-top: 12px; }
+  .section-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media print { .form-atas { display: none; } }

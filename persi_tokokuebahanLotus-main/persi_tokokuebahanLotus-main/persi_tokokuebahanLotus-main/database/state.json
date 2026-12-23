@@ -1,0 +1,10 @@
+{
+  "nextExpenseId": 4,
+  "salesDate": "2026-12-21",
+  "salesToday": 0,
+  "txToday": 0,
+  "nextTrx": 286,
+  "recentActs": [
+    "<div class=\"activity\"><i class=\"activity-dot\"></i><div class=\"activity-copy\"><b>Penjualan #TRX-0285</b> berhasil dibayar Rp 79.500<small>10:22 · Kasir Dinda</small></div></div>"
+  ]
+}

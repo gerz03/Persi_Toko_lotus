@@ -1,0 +1,18 @@
+[
+  {
+    "id": "USR-001",
+    "username": "owner",
+    "password": "lotus123",
+    "role": "owner",
+    "name": "Amelia Lestari",
+    "initials": "AL"
+  },
+  {
+    "id": "USR-002",
+    "username": "cashier",
+    "password": "lotus123",
+    "role": "cashier",
+    "name": "Dinda Putri",
+    "initials": "DP"
+  }
+]

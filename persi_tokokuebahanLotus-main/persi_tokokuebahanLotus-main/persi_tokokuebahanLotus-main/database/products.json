@@ -1,0 +1,62 @@
+[
+  {
+    "id": "PR-001",
+    "name": "Tepung Terigu Segitiga Biru",
+    "category": "Bahan kue",
+    "unit": "1 kg",
+    "buy": 11200,
+    "price": 14500,
+    "stock": 7,
+    "min": 10,
+    "status": "Nonaktif",
+    "icon": "🌾"
+  },
+  {
+    "id": "PR-002",
+    "name": "Cokelat Compound Colatta",
+    "category": "Cokelat",
+    "unit": "1 kg",
+    "buy": 54800,
+    "price": 65000,
+    "stock": 23,
+    "min": 8,
+    "status": "Aktif",
+    "icon": "🍫"
+  },
+  {
+    "id": "PR-003",
+    "name": "Butter Anchor Unsalted",
+    "category": "Dairy",
+    "unit": "227 gr",
+    "buy": 38400,
+    "price": 46500,
+    "stock": 5,
+    "min": 6,
+    "status": "Aktif",
+    "icon": "🧈"
+  },
+  {
+    "id": "PR-004",
+    "name": "Vanili Bubuk Koepoe",
+    "category": "Bumbu",
+    "unit": "20 gr",
+    "buy": 4200,
+    "price": 6000,
+    "stock": 42,
+    "min": 12,
+    "status": "Aktif",
+    "icon": "🌼"
+  },
+  {
+    "id": "PR-005",
+    "name": "Sprinkle Rainbow",
+    "category": "Dekorasi",
+    "unit": "100 gr",
+    "buy": 9800,
+    "price": 13500,
+    "stock": 0,
+    "min": 5,
+    "status": "Nonaktif",
+    "icon": "🍬"
+  }
+]

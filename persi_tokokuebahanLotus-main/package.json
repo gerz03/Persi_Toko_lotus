@@ -1,0 +1,11 @@
+{
+  "name": "lotus-operasional-toko",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Operasional Toko Bahan Kue Lotus: HTML/PHP + MySQL",
+  "scripts": {
+    "start": "php php/init.php && php -d opcache.enable_cli=1 -d opcache.jit_buffer_size=64M -d opcache.jit=tracing -S localhost:3000 -t frontend php/router.php",
+    "dev": "npm start",
+    "akun": "php php/setel_akun.php"
+  }
+}

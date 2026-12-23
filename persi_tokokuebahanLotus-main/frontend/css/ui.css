@@ -1,0 +1,100 @@
+/* Lapisan desain (UI saja): konsistensi ukuran, warna, ikon, dan umpan balik tombol.
+   Dimuat setelah style.css; tidak mengubah logika aplikasi. Ikon: Flaticon UIcons (Regular Rounded). */
+:root {
+  --r-sm: 10px; --r-md: 14px; --r-lg: 18px;
+  --ring: 0 0 0 3px rgba(36, 91, 72, .22);
+  --ok: #2f7d57; --ok-soft: #e8f5ee;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+body { font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+h1 { letter-spacing: -.02em; }
+.fi { display: inline-flex; line-height: 1; vertical-align: middle; }
+.fi::before { display: block; line-height: 1; }
+
+/* Fokus dan gerak */
+:focus-visible { outline: none; box-shadow: var(--ring); }
+button, .btn, .nav-item, .icon-button, input, select, textarea { transition: background .16s var(--ease), box-shadow .16s var(--ease), transform .12s var(--ease), border-color .16s var(--ease), color .16s var(--ease); }
+
+/* Sidebar */
+.nav-item { font-size: 14.5px; font-weight: 500; padding: 11px 13px; border-radius: var(--r-sm); }
+.nav-icon { width: 22px; height: 22px; display: grid; place-items: center; font-size: 17px; opacity: .9; }
+.nav-item.active .nav-icon { color: var(--lime); opacity: 1; }
+.credit { display: block; padding: 10px 12px 0; color: #8eaa9b; font-size: 11px; }
+.credit a { color: #b4c8bc; }
+
+/* Topbar */
+.search { border-radius: var(--r-sm); align-items: center; }
+.search span, .search .fi { display: inline-flex; align-items: center; color: var(--muted); font-size: 15px; }
+.icon-button { display: grid; place-items: center; font-size: 18px; border-radius: var(--r-sm); }
+.icon-button:hover { background: var(--green-soft); color: var(--green); }
+.mobile-menu { font-size: 20px; }
+
+/* Judul halaman */
+.page-heading { margin-bottom: 22px; }
+.eyebrow { color: var(--green); font-weight: 700; }
+
+/* Tombol: tinggi, bentuk, dan ikon seragam */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; font-size: 14px; font-weight: 600; border-radius: var(--r-sm); white-space: nowrap; }
+.btn .fi { font-size: 15px; }
+.btn-sm { min-height: 34px; padding: 0 12px; font-size: 13px; }
+.btn-primary { box-shadow: none; }
+.btn-light:hover { border-color: #cfd8d1; }
+.btn:active:not(:disabled) { transform: scale(.97); box-shadow: none; }
+.btn:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; transform: none; }
+.btn.is-busy { cursor: progress; opacity: .85; pointer-events: none; }
+.btn.is-busy::after { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: putar .7s linear infinite; }
+.btn.is-done { background: var(--ok) !important; border-color: var(--ok) !important; color: #fff !important; }
+@keyframes putar { to { transform: rotate(360deg); } }
+td .btn, .alert-row .btn { min-height: 32px; padding: 0 11px; font-size: 13px; }
+
+/* Kartu dan statistik */
+.card { border-radius: var(--r-lg); }
+.stat-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: var(--green-soft); color: var(--green); font-size: 17px; }
+.stat-value { letter-spacing: -.02em; }
+
+/* Tabel */
+table { border-collapse: separate; border-spacing: 0; }
+th { font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); background: #fafbf9; font-weight: 700; }
+td { font-size: 14px; }
+tbody tr { transition: background .14s; }
+tbody tr:hover { background: #f8faf7; }
+.product-thumb { border-radius: 12px; }
+
+/* Lencana */
+.badge { border-radius: 999px; font-weight: 600; font-size: 12px; }
+
+/* Form */
+.field label { font-size: 13px; font-weight: 600; }
+.field input, .field select, .field textarea, .filter-select, .date-input, input[type=date], .search input { border-radius: var(--r-sm); min-height: 42px; }
+input:focus, select:focus, textarea:focus { border-color: var(--green); box-shadow: var(--ring); }
+input:invalid:not(:placeholder-shown):not(:focus) { border-color: var(--red); }
+
+/* Modal */
+.modal-backdrop { animation: pudar .15s var(--ease); }
+.modal { border-radius: var(--r-lg); animation: naik .18s var(--ease); }
+.close-modal { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-size: 20px; }
+.close-modal:hover { background: var(--red-soft); color: var(--red); }
+@keyframes pudar { from { opacity: 0; } }
+@keyframes naik { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+
+/* Pemberitahuan di dalam halaman */
+.notice { border-radius: var(--r-md); }
+.empty-note { padding: 26px; text-align: center; color: var(--muted); }
+
+/* Toast umpan balik */
+#toast-root { position: fixed; right: 24px; bottom: 24px; z-index: 1000; display: grid; gap: 10px; }
+.toast { display: flex; align-items: center; gap: 12px; max-width: 420px; padding: 13px 16px; border-radius: var(--r-md); background: #173d32; color: #fff; box-shadow: 0 8px 24px rgba(14, 35, 27, .2); font-size: 14px; font-weight: 500; animation: toast-masuk .2s var(--ease); }
+.toast .toast-icon { flex: 0 0 auto; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: rgba(215, 237, 155, .2); color: var(--lime); font-size: 15px; }
+.toast.toast-error { background: #7a2f27; }
+.toast.toast-error .toast-icon { background: rgba(255, 157, 143, .2); color: #ffb9ae; }
+.toast.toast-warn { background: #7a4a1c; }
+.toast.toast-warn .toast-icon { background: rgba(245, 179, 112, .2); color: #f9cc9b; }
+@keyframes toast-masuk { from { opacity: 0; transform: translateX(24px); } }
+
+/* Halaman masuk */
+.login-card { border-radius: var(--r-lg); }
+.login-submit { width: 100%; min-height: 46px; }
+
+/* Cetak: sembunyikan hiasan */
+@media print { #toast-root, .credit { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

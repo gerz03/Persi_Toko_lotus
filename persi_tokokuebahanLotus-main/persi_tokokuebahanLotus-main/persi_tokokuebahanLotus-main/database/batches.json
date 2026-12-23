@@ -1,0 +1,37 @@
+[
+  {
+    "id": "TT-1126",
+    "productId": "PR-001",
+    "product": "Tepung Terigu Segitiga Biru",
+    "expiry": "2026-12-18",
+    "stock": 7
+  },
+  {
+    "id": "CC-0327",
+    "productId": "PR-002",
+    "product": "Cokelat Compound Colatta",
+    "expiry": "2027-03-22",
+    "stock": 23
+  },
+  {
+    "id": "BA-2109",
+    "productId": "PR-003",
+    "product": "Butter Anchor Unsalted",
+    "expiry": "2026-12-12",
+    "stock": 5
+  },
+  {
+    "id": "VK-1127",
+    "productId": "PR-004",
+    "product": "Vanili Bubuk Koepoe",
+    "expiry": "2027-11-30",
+    "stock": 42
+  },
+  {
+    "id": "SR-0727",
+    "productId": "PR-005",
+    "product": "Sprinkle Rainbow",
+    "expiry": "2027-07-15",
+    "stock": 0
+  }
+]

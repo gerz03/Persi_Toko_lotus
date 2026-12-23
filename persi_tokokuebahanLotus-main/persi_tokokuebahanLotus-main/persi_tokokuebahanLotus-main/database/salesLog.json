@@ -1,0 +1,24 @@
+[
+  {
+    "no": "TRX-0285",
+    "date": "2026-12-02",
+    "time": "10:22",
+    "by": "Dinda",
+    "cashierId": "USR-002",
+    "total": 79500,
+    "paid": 80000,
+    "change": 500,
+    "method": "Tunai"
+  },
+  {
+    "no": "TRX-0284",
+    "date": "2026-12-02",
+    "time": "09:42",
+    "by": "Dinda",
+    "cashierId": "USR-002",
+    "total": 185000,
+    "paid": 185000,
+    "change": 0,
+    "method": "Tunai"
+  }
+]

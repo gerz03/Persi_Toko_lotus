@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173d32">
+  <title>Lotus — Operasional Toko</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <section class="login-page" id="login-page" aria-label="Halaman login">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-mark">L</div>
+        <div><div class="brand-name">Lotus</div><div class="brand-sub">Bahan Kue · Palembang</div></div>
+      </div>
+      <div class="login-heading">
+        <span>Portal operasional</span>
+        <h1>Masuk ke akun Anda</h1>
+        <p>Kelola penjualan, persediaan, dan pengeluaran Toko Lotus.</p>
+      </div>
+      <form id="login-form" class="login-form">
+        <div class="field">
+          <label for="login-username">Nama pengguna</label>
+          <input id="login-username" name="username" autocomplete="username" placeholder="Masukkan nama pengguna" required>
+        </div>
+        <div class="field">
+          <label for="login-password">Kata sandi</label>
+          <div class="password-field">
+            <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required>
+            <button type="button" id="toggle-password" aria-label="Tampilkan kata sandi">Lihat</button>
+          </div>
+        </div>
+        <div class="login-error" id="login-error" role="alert" hidden></div>
+        <button class="login-submit" type="submit">Masuk ke aplikasi</button>
+      </form>
+      <div class="login-demo">
+        <strong>Demo akun</strong>
+        <span>Pemilik: <b>owner</b> / <b>lotus123</b></span>
+        <span>Kasir: <b>cashier</b> / <b>lotus123</b></span>
+      </div>
+    </div>
+  </section>
+  <div class="app" id="app-shell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">L</div>
+        <div><div class="brand-name">Lotus</div><div class="brand-sub">Bahan Kue · Palembang</div></div>
+      </div>
+      <div class="nav-label">Menu utama</div>
+      <nav class="nav-list" aria-label="Navigasi utama">
+        <button class="nav-item active" data-page="dashboard"><span class="nav-icon">⌂</span>Ringkasan</button>
+        <button class="nav-item" data-page="sales"><span class="nav-icon">▣</span>Transaksi Penjualan</button>
+        <button class="nav-item owner-only" data-page="products"><span class="nav-icon">◈</span>Data Produk</button>
+        <button class="nav-item" data-page="inventory"><span class="nav-icon">▤</span>Persediaan & Stok <span class="nav-count" id="inventory-nav-count">3</span></button>
+        <button class="nav-item owner-only" data-page="returns"><span class="nav-icon">↶</span>Retur & Kedaluwarsa <span class="nav-count">2</span></button>
+        <button class="nav-item" data-page="expenses"><span class="nav-icon">◉</span>Pengeluaran <span class="nav-count" id="expense-nav-count">2</span></button>
+        <button class="nav-item owner-only" data-page="reports"><span class="nav-icon">▥</span>Laporan Toko</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="help-card"><strong>Butuh bantuan?</strong><p>Hubungi admin untuk bantuan penggunaan sistem operasional.</p></div>
+        <div class="user-mini"><div class="avatar">AL</div><div><strong>Amelia Lestari</strong><small id="sidebar-role">Pemilik Toko</small></div></div>
+      </div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" aria-label="Buka menu">☰</button>
+        <div class="crumb">Lotus / <b id="crumb-title">Ringkasan</b></div>
+        <div class="top-spacer"></div>
+        <div class="search"><span>⌕</span><input id="global-search" placeholder="Cari produk, transaksi..." aria-label="Cari"></div>
+        <button class="icon-button" id="notification-button" aria-label="Notifikasi">♧<i class="notification-dot"></i></button>
+        <div class="role-switch"><label for="active-role">Mode tampilan</label><select id="active-role"><option value="owner">Pemilik Toko</option><option value="cashier">Kasir</option></select></div>
+        <button class="logout-button" id="logout-button" type="button">Keluar</button>
+      </header>
+      <div class="content" id="content"></div>
+    </main>
+  </div>
+  <div id="overlay-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+  <script src="/api/data.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/sync.js"></script>
+</body>
+</html>
