@@ -251,7 +251,7 @@ function tabel_nota(array $nota, bool $arsip = false): string {
         $kolom['Pembayaran'] = fn($t) => e(teks_status($t['metode_bayar']));
     }
     $kolom['Total transaksi'] = fn($t) => rupiah($t['total_harga']);
-    $kolom[''] = fn($t) => '<a class="btn btn-light btn-sm" href="' . $url($t) . '">Lihat Detail</a>';
+    if ($arsip) $kolom[''] = fn($t) => '<a class="btn btn-light btn-sm" href="' . $url($t) . '">Lihat Detail</a>';
     return tabel($kolom, $nota, $arsip ? 'Tidak ada transaksi yang cocok.' : 'Belum ada transaksi hari ini.');
 }
 function transaksi_harian(): string {
@@ -281,10 +281,16 @@ function halaman_penjualan(array $s): void {
             $baru = $a === 'tambah' ? ($keranjang[$id] ?? 0) + $jml : $jml;
             if ($baru > (int) $stok['stok']) tolak(409, 'Stok ' . $stok['nama_produk'] . ' tidak mencukupi (tersedia ' . $stok['stok'] . ').');
             if ($baru === 0) unset($keranjang[$id]); else $keranjang[$id] = $baru;
-            $_SESSION['keranjang'] = $keranjang; return $a === 'tambah' ? 'Produk ditambahkan ke keranjang.' : 'Keranjang diperbarui.';
+            $_SESSION['keranjang'] = $keranjang;
+            $cari = post_nilai('cari');
+            $target = post_nilai('target');
+            $target = (in_array($target, ['#input-transaksi', '#ringkasan-tagihan'], true) || preg_match('/^#produk-[A-Za-z0-9]+$/', $target))
+                ? $target : ($a === 'tambah' ? '#input-transaksi' : '#ringkasan-tagihan');
+            $GLOBALS['ALIH'] = '/penjualan' . ($cari !== '' ? '?cari=' . rawurlencode($cari) : '') . $target;
+            return $a === 'tambah' ? 'Produk ditambahkan ke keranjang.' : 'Keranjang diperbarui.';
         }
-        if ($a === 'hapus' && $id !== null) { unset($keranjang[$id]); $_SESSION['keranjang'] = $keranjang; return 'Produk dihapus dari keranjang.'; }
-        if ($a === 'kosongkan') { $_SESSION['keranjang'] = []; return 'Keranjang dikosongkan.'; }
+        if ($a === 'hapus' && $id !== null) { unset($keranjang[$id]); $_SESSION['keranjang'] = $keranjang; $cari = post_nilai('cari'); $GLOBALS['ALIH'] = '/penjualan' . ($cari !== '' ? '?cari=' . rawurlencode($cari) : '') . '#ringkasan-tagihan'; return 'Produk dihapus dari keranjang.'; }
+        if ($a === 'kosongkan') { $_SESSION['keranjang'] = []; $cari = post_nilai('cari'); $GLOBALS['ALIH'] = '/penjualan' . ($cari !== '' ? '?cari=' . rawurlencode($cari) : '') . '#input-transaksi'; return 'Keranjang dikosongkan.'; }
         if ($a === 'bayar') {
             if (!isset($_SESSION['token_bayar']) || !hash_equals($_SESSION['token_bayar'], post_nilai('token_bayar')))
                 tolak(409, 'Tagihan sudah diproses atau keranjang berubah. Periksa transaksi hari ini.');
@@ -307,30 +313,30 @@ function halaman_penjualan(array $s): void {
         $opsi[$p['id_produk']] = (isset($prioritas[$p['id_produk']]) ? 'Prioritas · ' : '')
             . $p['nama_produk'] . ' · stok ' . $p['stok'] . ' ' . $p['satuan'];
     }
-    echo form_atas(kartu('Tambah ke keranjang', 'Batch layak jual yang paling cepat kedaluwarsa akan diambil lebih dahulu.',
-        form_awal('/penjualan') . '<input type="hidden" name="aksi" value="tambah">'
+    echo '<div id="input-transaksi">' . form_atas(kartu('Tambah ke keranjang', 'Batch layak jual yang paling cepat kedaluwarsa akan diambil lebih dahulu.',
+        form_awal('/penjualan') . '<input type="hidden" name="aksi" value="tambah"><input type="hidden" name="target" value="#input-transaksi"><input type="hidden" name="cari" value="' . e(get_nilai('cari')) . '">'
         . f_pilih('Produk', 'id_produk', $opsi, $L['id_produk'] ?? '', false, 'required')
         . f_isian('Jumlah', 'jumlah', $L['jumlah'] ?? '1', 'number', 'required min="1" max="100000"')
-        . '<div class="field full">' . tombol('Tambah ke keranjang') . '</div></form>'), ($L['aksi'] ?? '') === 'tambah');
+        . '<div class="field full">' . tombol('Tambah ke keranjang') . '</div></form>'), ($L['aksi'] ?? '') === 'tambah') . '</div>';
     echo panel_peringatan($w, false);
     $baris = array_filter($stok, fn($x) => $kata === '' || str_contains(mb_strtolower($x['nama_produk'] . ' ' . $x['kode_produk']), $kata));
     echo '<div class="grid section-grid">' . kartu('Pilih produk belanja', 'Stok layak jual saja. Ambil batch dengan tanggal kedaluwarsa terdekat terlebih dahulu.',
         '<form method="get" action="/penjualan" class="toolbar"><div class="search"><input name="cari" value="' . e(get_nilai('cari')) . '" placeholder="Cari nama atau kode produk..." aria-label="Cari produk"></div>' . tombol('Cari', 'light', 'search') . '</form>'
-        . tabel(['Produk' => fn($x) => '<b>' . e($x['nama_produk']) . '</b><small class="product-meta">' . e($x['kode_produk']) . '</small>' . (isset($prioritas[$x['id_produk']]) ? lencana('Prioritas', 'warn') : ''), 'Harga' => fn($x) => rupiah($x['harga_jual']) . ' / ' . e($x['satuan']), 'Stok' => fn($x) => e($x['stok']),
-            '' => fn($x) => (int) $x['stok'] > 0 ? '<form method="post" action="/penjualan" class="inline-form">' . f_csrf() . '<input type="hidden" name="aksi" value="tambah"><input type="hidden" name="id_produk" value="' . e($x['id_produk']) . '"><input class="qty" type="number" name="jumlah" value="1" min="1" max="' . e($x['stok']) . '" aria-label="Jumlah"> ' . tombol_kecil('Tambah', 'primary') . '</form>' : lencana('Tidak tersedia', 'neutral')], $baris, 'Produk tidak ditemukan.'));
+        . tabel(['Produk' => fn($x) => '<span id="produk-' . e($x['id_produk']) . '"><b>' . e($x['nama_produk']) . '</b><small class="product-meta">' . e($x['kode_produk']) . '</small></span>' . (isset($prioritas[$x['id_produk']]) ? lencana('Prioritas', 'warn') : ''), 'Harga' => fn($x) => rupiah($x['harga_jual']) . ' / ' . e($x['satuan']), 'Stok' => fn($x) => e($x['stok']),
+            '' => fn($x) => (int) $x['stok'] > 0 ? '<form method="post" action="/penjualan" class="inline-form">' . f_csrf() . '<input type="hidden" name="aksi" value="tambah"><input type="hidden" name="id_produk" value="' . e($x['id_produk']) . '"><input type="hidden" name="target" value="#produk-' . e($x['id_produk']) . '"><input type="hidden" name="cari" value="' . e(get_nilai('cari')) . '"><input class="qty" type="number" name="jumlah" value="1" min="1" max="' . e($x['stok']) . '" aria-label="Jumlah"> ' . tombol_kecil('Tambah', 'primary') . '</form>' : lencana('Tidak tersedia', 'neutral')], $baris, 'Produk tidak ditemukan.'));
     $isi = '';
     if (!$keranjang) $isi = '<div class="empty-note">Belum ada produk dipilih.<br><small>Pilih produk di sebelah kiri untuk memulai.</small></div>';
     else {
         $tokenBayar = $_SESSION['token_bayar'] ??= bin2hex(random_bytes(16));
         $isi .= '<div class="table-wrap"><table><thead><tr><th>Produk</th><th>Jumlah</th><th>Subtotal</th></tr></thead><tbody>';
         foreach ($keranjang as $id => $jml) { $x = $stok[$id] ?? null; if (!$x) continue; $sub = $jml * (int) $x['harga_jual']; $total += $sub;
-            $isi .= '<tr><td><b>' . e($x['nama_produk']) . '</b><small class="product-meta">' . rupiah($x['harga_jual']) . '</small></td><td><form method="post" action="/penjualan" class="inline-form">' . f_csrf() . '<input type="hidden" name="aksi" value="ubah"><input type="hidden" name="id_produk" value="' . e($id) . '"><input class="qty" type="number" name="jumlah" value="' . e($jml) . '" min="0" aria-label="Jumlah"> ' . tombol_kecil('Ubah') . '</form></td><td>' . rupiah($sub) . '</td></tr>'; }
+            $isi .= '<tr><td><b>' . e($x['nama_produk']) . '</b><small class="product-meta">' . rupiah($x['harga_jual']) . '</small></td><td><form method="post" action="/penjualan" class="inline-form">' . f_csrf() . '<input type="hidden" name="aksi" value="ubah"><input type="hidden" name="id_produk" value="' . e($id) . '"><input type="hidden" name="target" value="#ringkasan-tagihan"><input type="hidden" name="cari" value="' . e(get_nilai('cari')) . '"><input class="qty" type="number" name="jumlah" value="' . e($jml) . '" min="0" aria-label="Jumlah"> ' . tombol_kecil('Ubah') . '</form></td><td>' . rupiah($sub) . '</td></tr>'; }
         $isi .= '</tbody></table></div><div class="receipt-rule"></div><div class="receipt-total"><span>Subtotal</span><b>' . rupiah($total) . '</b></div><div class="receipt-total"><span>Diskon</span><span>Rp 0</span></div><div class="receipt-total grand"><span>Total tagihan</span><span>' . rupiah($total) . '</span></div>'
             . form_awal('/penjualan', 'form-grid pay') . '<input type="hidden" name="aksi" value="bayar"><input type="hidden" name="token_bayar" value="' . e($tokenBayar) . '">' . f_pilih('Metode pembayaran', 'metode_bayar', ['Tunai' => 'Tunai', 'QRIS' => 'QRIS', 'TransferBank' => 'Transfer bank'], $L['metode_bayar'] ?? 'Tunai')
             . f_isian('Nominal dibayar (Rp)', 'nominal_bayar', $L['nominal_bayar'] ?? '', 'number', 'min="0" step="1" placeholder="' . e($total) . '"', false, 'Kosong = pas') . '<div class="field full">' . tombol('Selesaikan pembayaran', 'primary', 'check') . '</div></form>'
-            . form_kecil('/penjualan', ['aksi' => 'kosongkan'], tombol_kecil('Kosongkan keranjang', 'danger'));
+            . form_kecil('/penjualan', ['aksi' => 'kosongkan', 'cari' => get_nilai('cari')], tombol_kecil('Kosongkan keranjang', 'danger'));
     }
-    echo kartu('Ringkasan tagihan', 'Transaksi baru · ' . nomor_struk_berikut(), $isi, lencana(count($keranjang) . ' item', 'info')) . '</div>';
+    echo '<div id="ringkasan-tagihan">' . kartu('Ringkasan tagihan', 'Transaksi baru · ' . nomor_struk_berikut(), $isi, lencana(count($keranjang) . ' item', 'info')) . '</div></div>';
     echo transaksi_harian();
     halaman_akhir();
 }
@@ -468,17 +474,44 @@ function halaman_retur(array $s): void {
     butuh_peran($s, true);
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (post_nilai('aksi') === 'status') aksi('/retur', function () { retur_ubah_status(post_nilai('id_retur'), post_nilai('status_retur')); return 'Status retur diperbarui.'; });
-        aksi('/retur' . (post_nilai('id_kadaluwarsa') !== '' ? '?kdl=' . urlencode(post_nilai('id_kadaluwarsa')) : ''), function () use ($s) { retur_catat($_POST, $s['id_akun']); return 'Retur supplier dicatat.'; });
+        $tujuanRetur = post_nilai('id_kadaluwarsa') !== ''
+            ? '?kdl=' . urlencode(post_nilai('id_kadaluwarsa'))
+            : (post_nilai('id_batch') !== '' ? '?batch=' . urlencode(post_nilai('id_batch')) : '');
+        aksi('/retur' . $tujuanRetur, function () use ($s) { retur_catat($_POST, $s['id_akun']); return 'Retur supplier dicatat.'; });
     }
     $L = $GLOBALS['LAMA'] ?? []; $kdl = get_nilai('kdl'); $opsiK = ['' => '— retur dari batch (stok dikurangi) —'];
-    foreach (kadaluwarsa_daftar() as $k) if ($k['sisa_retur'] > 0) $opsiK[$k['id_kadaluwarsa']] = $k['nama_produk'] . ' · ' . $k['nomor_batch'] . ' · sisa ' . $k['sisa_retur'];
+    $daftarKdl = kadaluwarsa_daftar();
+    foreach ($daftarKdl as $k) if ($k['sisa_retur'] > 0) $opsiK[$k['id_kadaluwarsa']] = $k['nama_produk'] . ' · ' . $k['nomor_batch'] . ' · sisa ' . $k['sisa_retur'];
     $kdlPilih = $L['id_kadaluwarsa'] ?? $kdl;
+    $batchPilih = $L['id_batch'] ?? get_nilai('batch');
+    $idPersediaan = null;
+    if ($kdlPilih !== '') {
+        foreach ($daftarKdl as $k) if ($k['id_kadaluwarsa'] === $kdlPilih) { $idPersediaan = $k['id_persediaan']; break; }
+    } elseif ($batchPilih !== '') {
+        $idPersediaan = $batchPilih;
+    }
+    $supplier = $idPersediaan ? supplier_batch($idPersediaan) : null;
+    $pilihan = '<form method="get" action="/retur" class="form-grid">'
+        . f_pilih('Dari penanganan H-3 bulan', 'kdl', $opsiK, (string) $kdlPilih, true)
+        . f_pilih('Atau batch', 'batch', opsi_batch('b.stok_tersedia > 0 AND ' . RETUR_TERSEDIA, [hari_ini()]), (string) $batchPilih, true)
+        . '<div class="field full">' . tombol('Tampilkan supplier', 'light') . '</div></form>';
+    $supplierInfo = $idPersediaan
+        ? ($supplier
+            ? '<div class="notice info">Supplier: <b>' . e($supplier['nama_supplier']) . '</b><br><small>Nama supplier ditentukan otomatis dari asal batch dan tidak dapat diubah pada retur ini.</small></div>'
+            : '<div class="notice danger" role="alert">Supplier asal barang belum dapat ditentukan. Lengkapi atau periksa data produk/riwayat restok terlebih dahulu.</div>')
+        : '<div class="notice neutral">Pilih penanganan atau batch untuk menampilkan supplier otomatis.</div>';
+    $postRetur = '';
+    if ($idPersediaan && $supplier) {
+        $postRetur = form_awal('/retur') . '<input type="hidden" name="id_kadaluwarsa" value="' . e((string) $kdlPilih) . '">'
+            . '<input type="hidden" name="id_batch" value="' . e($kdlPilih === '' ? (string) $batchPilih : '') . '">'
+            . f_isian('Jumlah retur', 'jumlah_retur', $L['jumlah_retur'] ?? '', 'number', 'required min="1" step="1"')
+            . f_pilih('Status proses', 'status_retur', ['Diajukan' => 'Diajukan', 'ProsesRetur' => 'Proses retur', 'Selesai' => 'Selesai', 'Ditolak' => 'Gagal retur · catat rugi'], $L['status_retur'] ?? 'Diajukan')
+            . f_teks('Alasan retur', 'keterangan', $L['keterangan'] ?? '', 'required maxlength="255"')
+            . '<div class="field full">' . tombol('Simpan retur', 'primary', 'check') . '</div></form>';
+    }
     halaman_awal('Retur Supplier', '/retur', $s);
     echo judul_halaman('Retur Supplier', 'Catat dan pantau pengembalian barang ke supplier.');
-    echo form_atas(kartu('Catat retur', '', form_awal('/retur') . f_pilih('Dari penanganan H-3 bulan', 'id_kadaluwarsa', $opsiK, (string) $kdlPilih, true) . f_pilih('Atau batch', 'id_batch', opsi_batch('b.stok_tersedia > 0 AND ' . RETUR_TERSEDIA, [hari_ini()]), $L['id_batch'] ?? get_nilai('batch'), true)
-        . f_pilih('Supplier', 'id_supplier', opsi_supplier('— otomatis dari batch atau produk —'), $L['id_supplier'] ?? '', true) . f_isian('Jumlah retur', 'jumlah_retur', $L['jumlah_retur'] ?? '', 'number', 'required min="1" step="1"')
-        . f_pilih('Status proses', 'status_retur', ['Diajukan' => 'Diajukan', 'ProsesRetur' => 'Proses retur', 'Selesai' => 'Selesai', 'Ditolak' => 'Gagal retur · catat rugi'], $L['status_retur'] ?? 'Diajukan') . f_teks('Alasan retur', 'keterangan', $L['keterangan'] ?? '', 'required maxlength="255"')
-        . '<div class="field full">' . tombol('Simpan retur', 'primary', 'check') . '</div></form>'), $kdl !== '' || get_nilai('batch') !== '');
+    echo form_atas(kartu('Catat retur', '', $pilihan . $supplierInfo . $postRetur), $kdl !== '' || get_nilai('batch') !== '');
     echo kartu('Daftar retur', 'Retur gagal masuk kerugian. Stok yang gagal diretur tetap dipisahkan.', tabel(['Tanggal' => fn($x) => e(tgl($x['tanggal_catat'])), 'Produk' => fn($x) => '<b>' . e($x['nama_produk']) . '</b><small class="product-meta">' . e($x['nomor_batch']) . ' · ' . e($x['nama_supplier'] ?? '-') . '</small>', 'Jumlah' => fn($x) => e($x['jumlah_retur']), 'Batas retur' => fn($x) => tgl($x['batas_retur']), 'Alasan' => fn($x) => e($x['keterangan'] ?? '-'), 'Kerugian' => fn($x) => rupiah($x['nilai_kerugian']), 'Status' => fn($x) => status_lencana($x['status_retur']),
         '' => function ($x) { if (in_array($x['status_retur'], ['Selesai', 'Ditolak'], true)) return ''; $h = ''; foreach ($x['status_retur'] === 'Diajukan' ? ['ProsesRetur' => 'Proses', 'Selesai' => 'Selesai', 'Ditolak' => 'Gagal · catat rugi'] : ['Selesai' => 'Selesai', 'Ditolak' => 'Gagal · catat rugi'] as $st => $t) $h .= form_kecil('/retur', ['aksi' => 'status', 'id_retur' => $x['id_retur'], 'status_retur' => $st], tombol_kecil($t, $st === 'Ditolak' ? 'danger' : 'light')); return $h; }], retur_daftar()));
     halaman_akhir();

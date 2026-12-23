@@ -170,8 +170,16 @@ const JOIN_SUPPLIER_BATCH = ' LEFT JOIN supplier s ON s.id_supplier=COALESCE((
     WHERE d.id_produk=b.id_produk AND d.nomor_batch=b.nomor_batch
     ORDER BY r.tanggal_restok DESC, r.id_restok DESC LIMIT 1),p.id_supplier) ';
 function supplier_batch(string $id_persediaan): ?array {
-    return q('SELECT s.id_supplier, s.nama_supplier, s.no_telepon FROM persediaan b JOIN produk p ON p.id_produk=b.id_produk'
-        . JOIN_SUPPLIER_BATCH . 'WHERE b.id_persediaan=?', [$id_persediaan])->fetch() ?: null;
+    $b = q('SELECT b.id_produk, b.nomor_batch, p.id_supplier AS supplier_produk
+        FROM persediaan b JOIN produk p ON p.id_produk=b.id_produk WHERE b.id_persediaan=?', [$id_persediaan])->fetch();
+    if (!$b) return null;
+    $asal = q('SELECT DISTINCT r.id_supplier FROM detail_restok d JOIN restok r ON r.id_restok=d.id_restok
+        WHERE d.id_produk=? AND d.nomor_batch=?', [$b['id_produk'], $b['nomor_batch']])->fetchAll();
+    $supplierIds = array_values(array_unique(array_filter(array_column($asal, 'id_supplier'))));
+    if (count($supplierIds) > 1) return null;
+    $idSupplier = $supplierIds[0] ?? ($b['supplier_produk'] ?: null);
+    if (!$idSupplier) return null;
+    return q('SELECT id_supplier, nama_supplier, no_telepon FROM supplier WHERE id_supplier=?', [$idSupplier])->fetch() ?: null;
 }
 function supplier_ada($v): string {
     $id = id_valid($v);
@@ -511,8 +519,8 @@ function retur_catat(array $B, string $id_akun): string {
         if (!$b || (!$idK && ($b['ketentuan_retur'] !== 'BisaRetur' || $b['tanggal_rugi'])) ||
             ($b['batas_retur'] && $b['batas_retur'] < hari_ini())) tolak(409, 'Batch tidak dapat diretur.');
         $asal = supplier_batch($idB)['id_supplier'] ?? null;
-        $sup = !empty($B['id_supplier']) ? supplier_ada($B['id_supplier']) : $asal;
-        if (!$sup || ($asal && $asal !== $sup)) tolak(400, 'Pilih supplier asal batch.');
+        $sup = $asal;
+        if (!$sup) tolak(400, 'Supplier asal barang belum dapat ditentukan. Lengkapi atau periksa data produk/riwayat restok terlebih dahulu.');
         if (!$idK) ambil($b['id_produk'], $jml, $idB);
         $id = id_baru('retur','id_retur','RTR');
         q('INSERT INTO retur (id_retur,id_persediaan,id_supplier,id_akun,id_kadaluwarsa,tanggal_catat,tanggal_retur,

@@ -6,6 +6,7 @@ a.nav-item { text-decoration: none; }
 .filter-arsip .aksi-filter { display: flex; align-items: center; gap: 10px; }
 .nomor-nota { color: var(--green); font-weight: 600; text-underline-offset: 3px; }
 #transaksi-hari-ini { scroll-margin-top: 92px; margin-top: 20px; }
+#input-transaksi, #ringkasan-tagihan, [id^="produk-"] { scroll-margin-top: 92px; }
 .inline-form { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; }
 .inline-form input:not([type=hidden]) { min-height: 30px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
 .qty { width: 64px; }
