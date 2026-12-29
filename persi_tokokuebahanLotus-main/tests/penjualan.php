@@ -69,8 +69,18 @@ function periksa_logout(array $s): void {
         'Logout memerlukan token, menutup sesi dan mengarahkan ke login');
 }
 
+$anonim = [];
+for ($i = 0; $i < cfg()['login_max_failures']; $i++) {
+    http($anonim, '/login', ['username'=>'uji-blokir', 'kata_sandi'=>'salah'], 401);
+}
+http($anonim, '/login', ['username'=>'uji-blokir', 'kata_sandi'=>'salah'], 429);
+cek(true, 'Pembatas login berlaku lintas permintaan');
 $pemilik = login_uji(0);
 $kasir = login_uji(1);
+if (cfg()['sesi_mysql']) {
+    cek((int) q('SELECT COUNT(*) FROM sesi_lotus')->fetchColumn() === 3 && !is_dir($folder),
+        'Dua sesi dan pembatas login tersimpan di MySQL tanpa berkas lokal');
+}
 foreach (['/', '/akun','/produk','/supplier','/persediaan','/repack','/barang-rusak','/kadaluwarsa','/retur','/pengeluaran','/laporan','/arsip'] as $url) {
     $html = http($pemilik, $url);
     if (substr_count($html, 'action="/keluar"') !== 1) throw new RuntimeException("Periksa header $url");
@@ -124,7 +134,7 @@ for ($i=1; $i<=51; $i++) $contoh['LAMA'.$i] = '2001-01-01 12:00:00';
 foreach ($contoh as $no=>$waktu)
     q("INSERT INTO penjualan VALUES (?, 'AKN0002', ?, ?, 100, 100, 0, 'Tunai')", [$no,$no,$waktu]);
 $harian = http($pemilik, '/penjualan?dari=2001-01-01');
-cek(substr_count($harian,'Lihat Detail')===3 && str_contains($harian,'00:00:00 WIB') && str_contains($harian,'23:59:59 WIB')
+cek(substr_count($harian,'class="nomor-nota" href="/struk?no=')===3 && str_contains($harian,'00:00:00 WIB') && str_contains($harian,'23:59:59 WIB')
     && str_contains($harian,'TRX-0001') && str_contains($harian,'Nama kasir') && str_contains($harian,'Natalia'), 'Hanya penjualan hari ini dari 00.00 sampai sebelum 00.00 berikutnya');
 cek(str_contains(http($kasir,'/penjualan'),'TRX-0001'), 'Daftar hari ini juga untuk kasir');
 $arsip = http($pemilik, '/arsip');

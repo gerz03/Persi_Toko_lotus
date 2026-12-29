@@ -2,6 +2,8 @@
 // Persiapan basis data MySQL: membuat basis data dan seluruh tabel (sesuai ERD), memindahkan data dari skema lama bila ada,
 // mengisi akun awal dan produk contoh bila masih kosong. Dijalankan sebelum server: php php/init.php
 declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+if (in_array('--cloud', $argv, true)) putenv('LOTUS_CLOUD=1');
 require __DIR__ . '/lib.php';
 
 function jalankan_sql(string $berkas, bool $lewatiTabelAda = false): void {
@@ -14,7 +16,7 @@ function jalankan_sql(string $berkas, bool $lewatiTabelAda = false): void {
 function ada_tabel(string $t): bool { try { pdo()->query("SELECT 1 FROM `$t` LIMIT 0"); return true; } catch (PDOException $e) { return false; } }
 function ada_kolom(string $t, string $k): bool { try { pdo()->query("SELECT `$k` FROM `$t` LIMIT 0"); return true; } catch (PDOException $e) { return false; } }
 
-const FILE_SQL = ['akun_pengguna.sql', 'supplier.sql', 'produk.sql', 'operasional.sql'];
+const FILE_SQL = ['akun_pengguna.sql', 'supplier.sql', 'produk.sql', 'operasional.sql', 'sesi.sql'];
 function buat_tabel(): void { foreach (FILE_SQL as $f) jalankan_sql(cfg()['paths']['sql'] . DIRECTORY_SEPARATOR . $f, true); }
 
 // Memindahkan data dari skema lama (ID angka, nama kolom lama) ke skema ERD (ID varchar 20 berformat kode).
@@ -113,19 +115,23 @@ function migrasi_produk_batch(bool $versiAngka): void {
 
 $c = cfg()['db'];
 if (!$c['dsn']) {   // MySQL: buat basis data bila belum ada, lalu tabel
-    $awal = new PDO("mysql:host={$c['host']};port={$c['port']};charset=utf8mb4", $c['user'], $c['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-    $awal->exec('CREATE DATABASE IF NOT EXISTS `' . str_replace('`', '``', $c['name']) . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+    if ($c['lokal'] && !cfg()['cloud']) {
+        $awal = new PDO("mysql:host={$c['host']};port={$c['port']};charset=utf8mb4", $c['user'], $c['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $awal->exec('CREATE DATABASE IF NOT EXISTS `' . str_replace('`', '``', $c['name']) . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+    }
+    pdo(); // MySQL terkelola sudah menyediakan nama database.
     $versiAngka = ada_kolom('akun_pengguna', 'kata_sandi_hash') || ada_tabel('akun_pengguna_lama');
     migrasi_skema_lama();
     buat_tabel();
     migrasi_produk_batch($versiAngka);
-    if ((int) q('SELECT COUNT(*) AS n FROM produk')->fetch()['n'] === 0) {   // produk contoh untuk instalasi baru
+    if ($c['lokal'] && !cfg()['cloud'] && (int) q('SELECT COUNT(*) AS n FROM produk')->fetch()['n'] === 0) {
         jalankan_sql(cfg()['paths']['sql'] . DIRECTORY_SEPARATOR . 'data_awal.sql');
         echo "Produk contoh dibuat.\n";
     }
 }   // (pada mode pengujian SQLite, tabel disiapkan oleh skrip pengujian)
 
 if ((int) q('SELECT COUNT(*) AS n FROM akun_pengguna')->fetch()['n'] === 0) {
+    if (cfg()['cloud'] || !$c['lokal']) periksa_sandi_awal();
     foreach (cfg()['accounts'] as $a) {
         q("INSERT INTO akun_pengguna (id_akun, nama_lengkap, username, password, role, status_aktif) VALUES (?, ?, ?, ?, ?, 'Aktif')",
             [id_baru('akun_pengguna', 'id_akun', 'AKN'), $a['nama_lengkap'], $a['username'], hash_sandi($a['password']), $a['role']]);
@@ -135,6 +141,6 @@ if ((int) q('SELECT COUNT(*) AS n FROM akun_pengguna')->fetch()['n'] === 0) {
 $masih = [];
 foreach (cfg()['accounts'] as $a) {
     $akun = q('SELECT password, status_aktif FROM akun_pengguna WHERE username = ?', [$a['username']])->fetch();
-    if ($akun && $akun['status_aktif'] === 'Aktif' && !str_starts_with($akun['password'], 'scrypt$') && cek_sandi($a['password'], $akun['password'])) $masih[] = $a['username'];
+    if ($akun && $akun['status_aktif'] === 'Aktif' && !str_starts_with($akun['password'], 'scrypt$') && cek_sandi('12345', $akun['password'])) $masih[] = $a['username'];
 }
 if ($masih) echo 'PERINGATAN: akun ' . implode(', ', $masih) . " masih memakai kata sandi bawaan. Ganti lewat menu Kelola Akun.\n";

@@ -1,0 +1,23 @@
+# Hanya kirim berkas yang diperlukan container.
+/*
+!Dockerfile
+!vercel.json
+!Caddyfile
+!.dockerignore
+!frontend
+/frontend/*
+!frontend/index.php
+!frontend/css
+/frontend/css/*
+!frontend/css/*.css
+!php
+/php/*
+!php/*.php
+php/init.php
+php/setel_akun.php
+.env*
+.vercel/
+persi_tokokuebahanLotus-main/
+database/
+tests/
+scripts/

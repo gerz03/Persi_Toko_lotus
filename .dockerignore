@@ -1,3 +1,7 @@
-.git
-node_modules
-*.log
+*
+!persi_tokokuebahanLotus-main/Caddyfile
+!persi_tokokuebahanLotus-main/frontend/index.php
+!persi_tokokuebahanLotus-main/frontend/css/*.css
+!persi_tokokuebahanLotus-main/php/*.php
+persi_tokokuebahanLotus-main/php/init.php
+persi_tokokuebahanLotus-main/php/setel_akun.php

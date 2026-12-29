@@ -1,0 +1,61 @@
+# ===== AI / agent (jangan ikut ter-push ke GitHub) =====
+# Claude / Claude Code
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+claude-code-*.log
+
+# Agent lain
+AGENTS.md
+GEMINI.md
+.agents/
+.agent/
+
+# Cursor
+.cursor/
+.cursorrules
+.cursorignore
+
+# GitHub Copilot
+.github/copilot-instructions.md
+.github/instructions/
+.github/prompts/
+.github/chatmodes/
+
+# Windsurf, Cline, Roo, Continue, Aider, Codex, Kiro, Trae
+.windsurf/
+.windsurfrules
+.clinerules
+.cline/
+.roo/
+.roomodes
+.continue/
+.aider*
+.codex/
+.kiro/
+.trae/
+.gemini/
+.codeium/
+
+# ===== Dependensi & log =====
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+logs/
+*.log
+
+# ===== Rahasia & konfigurasi lokal =====
+.env
+.env.*
+!.env.example
+.vercel/
+persi_tokokuebahanLotus-main/
+
+# ===== Editor & sistem operasi =====
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

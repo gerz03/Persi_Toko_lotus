@@ -4,6 +4,7 @@
 // Jalankan: npm run akun   (atau: php php/setel_akun.php)
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
+if (cfg()['cloud'] || !cfg()['db']['lokal']) periksa_sandi_awal();
 
 foreach (cfg()['accounts'] as $a) {
     $hash = hash_sandi($a['password']);

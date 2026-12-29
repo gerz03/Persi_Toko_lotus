@@ -18,9 +18,21 @@ $metode = $_SERVER['REQUEST_METHOD'];
 $path = rtrim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/') ?: '/';
 
 // Berkas statis (hanya CSS di folder frontend)
-if (str_ends_with($path, '.css') && is_file(cfg()['paths']['frontend'] . $path)) return false;
+if (PHP_SAPI === 'cli-server' && preg_match('~^/css/[a-zA-Z0-9_-]+\.css$~D', $path) && is_file(cfg()['paths']['frontend'] . $path)) return false;
+if ($metode === 'HEAD') $metode = 'GET';
 if ($metode !== 'GET' && $metode !== 'POST') { http_response_code(405); exit; }
 
+if (cfg()['cloud'] && ($metode === 'POST' || !empty($_COOKIE[COOKIE]))) {
+    try {
+        periksa_db_cloud();
+        q('SELECT 1 FROM sesi_lotus LIMIT 0');
+    } catch (Throwable $e) {
+        error_log('Lotus MySQL: ' . $e->getMessage());
+        http_response_code(503);
+        header('Cache-Control: no-store');
+        halaman_galat('Layanan belum tersedia', 'Koneksi atau tabel MySQL belum siap. Hubungi pengelola toko.');
+    }
+}
 $sesi = sesi_ambil();
 if ($path === '/login') { if ($sesi) alihkan('/'); halaman_login(); }
 if (!$sesi) alihkan('/login');

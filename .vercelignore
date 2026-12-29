@@ -1,0 +1,13 @@
+/*
+!Dockerfile
+!vercel.json
+!.dockerignore
+!persi_tokokuebahanLotus-main
+/persi_tokokuebahanLotus-main/*
+!persi_tokokuebahanLotus-main/Caddyfile
+!persi_tokokuebahanLotus-main/frontend
+!persi_tokokuebahanLotus-main/php
+persi_tokokuebahanLotus-main/php/init.php
+persi_tokokuebahanLotus-main/php/setel_akun.php
+**/.env*
+**/.vercel/

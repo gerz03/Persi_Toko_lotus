@@ -15,6 +15,20 @@ set_exception_handler(function (Throwable $e) {
 
 function cfg(): array { return $GLOBALS['LOTUS_CFG']; }
 
+function periksa_sandi_awal(): void {
+    $sandi = array_column(cfg()['accounts'], 'password');
+    if ($sandi[0] === $sandi[1] || min(array_map('mb_strlen', $sandi)) < 12 || max(array_map('mb_strlen', $sandi)) > 200) {
+        throw new RuntimeException('Atur LOTUS_PASS_PEMILIK dan LOTUS_PASS_KASIR dengan sandi berbeda, 12-200 karakter.');
+    }
+}
+
+function periksa_db_cloud(): void {
+    $c = cfg()['db'];
+    if ($c['lokal'] || !getenv('DB_NAME') || !getenv('DB_USER') || $c['password'] === '') {
+        throw new RuntimeException('Lengkapi DB_HOST MySQL online, DB_NAME, DB_USER, dan DB_PASSWORD.');
+    }
+}
+
 function pdo(): PDO {
     static $p = null;
     if ($p) return $p;
@@ -23,7 +37,21 @@ function pdo(): PDO {
         $p = new PDO($c['dsn']);
         $p->setAttribute(PDO::ATTR_TIMEOUT, 10);
     } else {
-        $p = new PDO("mysql:host={$c['host']};port={$c['port']};dbname={$c['name']};charset=utf8mb4", $c['user'], $c['password']);
+        if (cfg()['cloud']) periksa_db_cloud();
+        $opsi = [PDO::ATTR_TIMEOUT => 8];
+        if (!$c['lokal'] || $c['ca']) {
+            $ca = $c['ca'] ?: (ini_get('openssl.cafile') ?: '/etc/ssl/certs/ca-certificates.crt');
+            if (str_contains($ca, '-----BEGIN CERTIFICATE-----')) {
+                $pem = str_replace('\\n', "\n", $ca);
+                $ca = tempnam(sys_get_temp_dir(), 'lotus_ca_');
+                if (!$ca || file_put_contents($ca, $pem) === false) throw new RuntimeException('CA MySQL tidak dapat disiapkan.');
+                register_shutdown_function(static fn() => @unlink($ca));
+            }
+            if (!is_readable($ca)) throw new RuntimeException('Isi DB_SSL_CA dengan sertifikat CA MySQL atau lokasi berkas CA.');
+            $opsi[PDO::MYSQL_ATTR_SSL_CA] = $ca;
+            $opsi[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+        }
+        $p = new PDO("mysql:host={$c['host']};port={$c['port']};dbname={$c['name']};charset=utf8mb4", $c['user'], $c['password'], $opsi);
     }
     $p->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $p->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
@@ -91,7 +119,8 @@ function cek_sandi(string $s, string $hash): bool {
 }
 const HASH_PALSU = '$2y$12$R8.uwd1o0vn2zSov5lQqZeT.TZhVt0eJTQVHGBezb05M5FKl6TvRO';   // menyamakan waktu proses bila username tidak ada
 
-// ---------- Sesi login: sesi bawaan PHP ($_SESSION, cookie lotus_sid), disimpan di folder sementara sistem (bukan folder proyek)
+// ---------- Sesi login: berkas lokal atau penyimpanan MySQL bersama.
+require_once __DIR__ . '/sesi_mysql.php';
 const COOKIE = 'lotus_sid';
 function sesi_dir(): string {
     $d = cfg()['paths']['sesi'];
@@ -101,11 +130,17 @@ function sesi_dir(): string {
 function sesi_mulai(): void {
     if (session_status() === PHP_SESSION_ACTIVE) return;
     session_name(COOKIE);
-    session_save_path(sesi_dir());
+    if (cfg()['sesi_mysql']) {
+        session_set_save_handler(new SesiMySQL(), true);
+        ini_set('session.gc_probability', '1');
+        ini_set('session.gc_divisor', '100');
+    } else {
+        session_save_path(sesi_dir());
+    }
     ini_set('session.gc_maxlifetime', (string) cfg()['session_ttl']);
     ini_set('session.use_strict_mode', '1');
-    session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS'])]);
-    session_start();
+    session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Strict', 'secure' => cfg()['cloud'] || !empty($_SERVER['HTTPS'])]);
+    if (!session_start()) throw new RuntimeException('Sesi tidak dapat dimulai.');
 }
 function sesi_buat(array $akun): void {
     sesi_mulai();
@@ -134,11 +169,16 @@ function sesi_hapus_milik(string $id_akun): void {}   // tidak diperlukan: sesi 
 
 // ---------- Pembatasan percobaan login gagal (per alamat IP + username)
 function klien_ip(): string {
+    if (cfg()['cloud']) {
+        $ip = trim(explode(',', $_SERVER['HTTP_X_VERCEL_FORWARDED_FOR'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')[0]);
+        return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : ($_SERVER['REMOTE_ADDR'] ?? '');
+    }
     $r = $_SERVER['REMOTE_ADDR'] ?? '';
     if (in_array($r, ['127.0.0.1', '::1'], true) && !empty($_SERVER['HTTP_X_LOTUS_IP'])) return substr((string) $_SERVER['HTTP_X_LOTUS_IP'], 0, 64);
     return $r;
 }
-function percobaan(callable $fn) {
+function percobaan(string $ip, string $u, callable $fn) {
+    if (cfg()['sesi_mysql']) return percobaan_mysql("$ip|$u", $fn);
     $fh = fopen(sesi_dir() . '/_percobaan.json', 'c+');
     flock($fh, LOCK_EX);
     $d = json_decode((string) stream_get_contents($fh), true);
@@ -149,7 +189,7 @@ function percobaan(callable $fn) {
     return $hasil;
 }
 function terblokir(string $ip, string $u): bool {
-    return percobaan(function (array &$d) use ($ip, $u) {
+    return percobaan($ip, $u, function (array &$d) use ($ip, $u) {
         $k = "$ip|$u"; $e = $d[$k] ?? null;
         if (!$e || empty($e['blokir'])) return false;
         if ($e['blokir'] > time()) return true;
@@ -158,11 +198,11 @@ function terblokir(string $ip, string $u): bool {
     });
 }
 function catat_gagal(string $ip, string $u): void {
-    percobaan(function (array &$d) use ($ip, $u) {
+    percobaan($ip, $u, function (array &$d) use ($ip, $u) {
         $k = "$ip|$u"; $e = $d[$k] ?? ['jumlah' => 0];
         $e['jumlah']++;
         if ($e['jumlah'] >= cfg()['login_max_failures']) { $e['blokir'] = time() + cfg()['login_block']; $e['jumlah'] = 0; }
         $d[$k] = $e;
     });
 }
-function reset_gagal(string $ip, string $u): void { percobaan(function (array &$d) use ($ip, $u) { unset($d["$ip|$u"]); }); }
+function reset_gagal(string $ip, string $u): void { percobaan($ip, $u, function (array &$d) use ($ip, $u) { unset($d["$ip|$u"]); }); }

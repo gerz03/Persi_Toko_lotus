@@ -30,7 +30,7 @@ function halaman_login(): void {
         else {
             $akun = q('SELECT * FROM akun_pengguna WHERE username = ? LIMIT 1', [$username])->fetch() ?: null;
             $cocok = cek_sandi($sandi, $akun ? $akun['password'] : HASH_PALSU);
-            if (!$akun || !$cocok) { catat_gagal($ip, $username); http_response_code(401); $pesan = 'Username atau kata sandi salah.'; }
+            if (!$akun || !$cocok || (cfg()['cloud'] && $sandi === '12345')) { catat_gagal($ip, $username); http_response_code(401); $pesan = 'Username atau kata sandi salah.'; }
             elseif ($akun['status_aktif'] !== 'Aktif') { http_response_code(403); $pesan = 'Akun tidak aktif. Hubungi Pemilik Toko.'; }
             else {
                 reset_gagal($ip, $username);

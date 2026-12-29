@@ -24,7 +24,11 @@ Lotus-Project/
     └── data_awal.sql        # produk contoh untuk instalasi baru
 ```
 
-## Cara menjalankan
+## Deploy ke Vercel
+
+Ikuti [panduan Vercel dan MySQL](DEPLOY-VERCEL.md). Proyek menggunakan Container dengan FrankenPHP. Untuk instalasi online baru, jalankan `npm run db:cloud` setelah mengisi `.env.mysql`. Sesi dan pembatas login disimpan di tabel tambahan `sesi_lotus`. Akun contoh bersandi bawaan hanya untuk pengembangan lokal.
+
+## Cara menjalankan secara lokal
 
 1. Pasang **PHP 8.1+ (CLI)** dengan ekstensi `pdo_mysql` dan `mbstring`, dan **MySQL** (mis. XAMPP atau MySQL Installer). Pastikan perintah `php` dapat dipanggil dari terminal dan MySQL berjalan.
 2. Dari folder proyek (bukan dari folder `frontend`), jalankan `npm start` (atau `npm run dev`). Perintah ini menjalankan `php php/init.php` (membuat tabel dan akun awal) lalu `php -S localhost:3000`.

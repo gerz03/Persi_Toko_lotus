@@ -1,42 +1,15 @@
-[README.md](https://github.com/user-attachments/files/36738649/README.md)
 # Lotus — Operasional Toko
 
-Aplikasi operasional Toko Bahan Kue Lotus (Palembang). Sesuai DFD fisik dan ERD, seluruh aplikasi berjalan dengan **HTML/PHP** dan data disimpan di **MySQL**. Tidak ada Node.js, tidak ada JavaScript, dan tidak ada berkas JSON sebagai penyimpan data: formulir HTML dikirim ke PHP, PHP membaca/menulis MySQL, lalu hasilnya ditampilkan sebagai halaman HTML.
+Kode PHP dan MySQL ada di [folder aplikasi](persi_tokokuebahanLotus-main/). Buka [panduan Vercel, MySQL, dan phpMyAdmin](persi_tokokuebahanLotus-main/DEPLOY-VERCEL.md) untuk menyiapkan database, akun, dan variabel lingkungan.
 
-```
-Lotus-Project/
-├── frontend/css/            # style.css (gaya dasar), ui.css (tampilan, ikon), web.css (tambahan halaman)
-├── php/                     # HTML/PHP: setiap halaman dibuat di server, tanpa JavaScript
-│   ├── router.php           # pintu masuk: memilih halaman, memeriksa login dan hak akses
-│   ├── halaman.php          # halaman HTML tiap sub proses (1.1 Login, 1.2 Akun, 2.1 Produk, 2.2 Supplier, 3.1-3.7 Operasional, 4.1 Laporan)
-│   ├── aksi.php             # proses bisnis dan query MySQL tiap sub proses
-│   ├── batch.php            # batas penjualan, tenggat retur, dan rincian kerugian
-│   ├── web.php              # tampilan bersama: tata letak, tabel, formulir, pesan, token CSRF
-│   ├── lib.php              # koneksi MySQL (PDO), pembuatan ID, sesi login, pembatas login
-│   ├── init.php             # membuat basis data dan tabel, memindahkan data lama, akun awal, produk contoh
-│   ├── setel_akun.php       # (opsional) menyetel akun awal pada database yang sudah berisi: npm run akun
-│   ├── scrypt.php           # memeriksa kata sandi lama (scrypt) dari versi sebelumnya
-│   └── config.php           # pengaturan (koneksi MySQL, akun awal)
-└── database/                # skrip SQL (sesuai ERD)
-    ├── akun_pengguna.sql    # DS 1
-    ├── produk.sql           # DS 2
-    ├── supplier.sql         # DS 3
-    ├── operasional.sql      # persediaan (DS 4), restok, detail_restok, repack, penjualan, detail_penjualan (DS 5), retur (DS 6), barang_rusak (DS 7), pengeluaran_operasional (DS 8), barang_kadaluwarsa (DS 9)
-    └── data_awal.sql        # produk contoh untuk instalasi baru
+Untuk menjalankan aplikasi di XAMPP, aktifkan MySQL lalu jalankan perintah berikut dari root repo.
+
+```powershell
+cd persi_tokokuebahanLotus-main
+npm.cmd start
 ```
 
-## Cara menjalankan
-
-1. Pasang **PHP 8.1+ (CLI)** dengan ekstensi `pdo_mysql` dan `mbstring`, dan **MySQL** (mis. XAMPP atau MySQL Installer). Pastikan perintah `php` dapat dipanggil dari terminal dan MySQL berjalan.
-2. Dari folder proyek (bukan dari folder `frontend`), jalankan `npm start` (atau `npm run dev`). Perintah ini menjalankan `php php/init.php` (membuat tabel dan akun awal) lalu `php -S localhost:3000`.
-   Tanpa npm: `php php/init.php` lalu `php -S localhost:3000 -t frontend php/router.php`.
-3. Buka http://localhost:3000
-
-Pengaturan lewat variabel lingkungan: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` (bawaan: `127.0.0.1`, `3306`, `root`, kosong, `toko_lotus`).
-
-## Akun awal
-
-Dibuat otomatis bila tabel akun masih kosong: `fheysia` (Pemilik Toko) dan `natalia` (Kasir), kata sandi awal `12345`. **Ganti segera** lewat menu Kelola Akun. Kata sandi awal dapat diatur dengan `LOTUS_PASS_PEMILIK` dan `LOTUS_PASS_KASIR` sebelum menjalankan `init.php`. Untuk database yang sudah berisi: `npm run akun`.
+Buka [aplikasi lokal](http://localhost:3000). Untuk Vercel, pilih preset Container. Dockerfile di root repo dan di folder aplikasi sama-sama memakai FrankenPHP. Inisialisasi MySQL dilakukan terpisah sebelum deploy.
 
 ## Hak akses
 

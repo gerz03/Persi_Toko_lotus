@@ -1,5 +1,7 @@
-.git
-.copilot
-node_modules
-tests
-*.log
+*
+!Caddyfile
+!frontend/index.php
+!frontend/css/*.css
+!php/*.php
+php/init.php
+php/setel_akun.php
